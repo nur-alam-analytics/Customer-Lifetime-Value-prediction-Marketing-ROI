@@ -1,0 +1,55 @@
+{
+  "winner": "XGBoost",
+  "runner_up": "RandomForest",
+  "winner_significantly_better": false,
+  "leaderboard": [
+    {
+      "model": "XGBoost",
+      "MAE": 35.45,
+      "RMSE": 93.77,
+      "spearman_corr": 0.431,
+      "top20pct_revenue_capture": 0.693,
+      "ci_95_low": 0.6623,
+      "ci_95_high": 0.718
+    },
+    {
+      "model": "RandomForest",
+      "MAE": 35.21,
+      "RMSE": 90.83,
+      "spearman_corr": 0.443,
+      "top20pct_revenue_capture": 0.691,
+      "ci_95_low": 0.6594,
+      "ci_95_high": 0.7176
+    },
+    {
+      "model": "BG/NBD+GammaGamma",
+      "MAE": 31.62,
+      "RMSE": 83.87,
+      "spearman_corr": 0.423,
+      "top20pct_revenue_capture": 0.6844,
+      "ci_95_low": 0.6527,
+      "ci_95_high": 0.7105
+    },
+    {
+      "model": "NaiveHeuristic",
+      "MAE": 40.83,
+      "RMSE": 103.31,
+      "spearman_corr": 0.468,
+      "top20pct_revenue_capture": 0.6795,
+      "ci_95_low": 0.6453,
+      "ci_95_high": 0.7047
+    },
+    {
+      "model": "LinearRegression",
+      "MAE": 36.49,
+      "RMSE": 93.94,
+      "spearman_corr": 0.423,
+      "top20pct_revenue_capture": 0.6544,
+      "ci_95_low": 0.6192,
+      "ci_95_high": 0.6847
+    }
+  ],
+  "total_holdout_revenue": 776961.1299999999,
+  "n_customers": 23570,
+  "n_customers_returned": 7058
+}

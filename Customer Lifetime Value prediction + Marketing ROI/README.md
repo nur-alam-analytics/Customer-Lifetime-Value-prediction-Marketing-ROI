@@ -1,0 +1,230 @@
+# Customer Lifetime Value Benchmark
+
+**Which customers are actually worth investing marketing budget in — and
+how much is knowing that actually worth?**
+
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Tests](https://img.shields.io/badge/tests-37%20passing-brightgreen)
+![Dashboard](https://img.shields.io/badge/dashboard-Streamlit-red)
+
+## The Business Problem
+
+Most businesses spend their marketing and retention budget roughly evenly
+across all customers — or worse, target based on gut feeling. But customer
+value is never evenly distributed: a small fraction of customers typically
+account for a large majority of future revenue. Knowing *which* customers
+those are, before they've obviously proven it by spending a fortune, is
+what turns a marketing budget from a blunt instrument into a scalpel.
+
+This project answers three questions a real business would actually ask:
+
+1. **Can we predict which customers will come back and how much they'll spend?**
+2. **Do we need expensive, complex machine learning to do it — or would a
+   simple spreadsheet formula get us most of the value?**
+3. **What is that prediction actually worth in dollars, on our own marketing budget?**
+
+It's built on real transaction data (not synthetic), validated with the
+methodology used in published customer lifetime value research (not just
+an arbitrary train/test split), and delivered as an interactive dashboard
+a non-technical stakeholder can use directly — not just a report.
+
+**[📊 Try the interactive dashboard →](#how-to-run)**
+
+## The Data
+
+69,659 real transactions from CDNOW (an online CD retailer), covering
+January 1997–June 1998, 23,570 real customers. This is the actual
+benchmark dataset used in foundational customer lifetime value research
+(Fader, Hardie & Lee, 2005, "RFM and CLV: Using Iso-Value Curves for
+Customer Base Analysis") — using it means our validation methodology and
+results can be checked against a real body of published work, not just
+trusted on faith.
+
+## Methodology: Why This Isn't Just "Train a Model and Report Accuracy"
+
+Every customer's history is split at a single date: **calibration**
+(everything before) is used to build features; **holdout** (everything
+after) is the ground truth every model tries to predict. This is the
+correct way to validate a CLV model — evaluating on the future, not on
+data the model implicitly saw. See
+[`docs/02_calibration_holdout_methodology.md`](docs/02_calibration_holdout_methodology.md)
+for the full reasoning, including a real, honest finding it surfaces: **of
+23,570 customers, only 7,058 (30%) ever came back** — the reason targeting
+matters at all.
+
+## Real, Honest Benchmark Results
+
+Three fundamentally different approaches were compared: a **naive
+heuristic** (what a spreadsheet would compute), **BG/NBD + Gamma-Gamma**
+(the industry-standard probabilistic model used in real CLV consulting
+work), and **supervised ML regression** (Linear/Random Forest/XGBoost).
+Every model was evaluated on the exact same held-out customers it never
+trained on.
+
+### Revenue Captured by Targeting the Top 20% of Customers
+
+| Model | MAE | Spearman ρ | Top-20% Revenue Capture | 95% CI |
+| --- | --- | --- | --- | --- |
+| **XGBoost** | $35.45 | 0.431 | **69.3%** | [66.2%, 71.8%] |
+| Random Forest | $35.21 | 0.443 | 69.1% | [65.9%, 71.8%] |
+| BG/NBD + Gamma-Gamma | **$31.62** | 0.423 | 68.4% | [65.3%, 71.1%] |
+| Naive Heuristic | $40.83 | 0.468 | 67.9% | [64.5%, 70.5%] |
+| Linear Regression | $36.49 | 0.423 | 65.4% | [61.9%, 68.5%] |
+
+*Random targeting would capture ~20% of revenue by definition — every
+model here captures more than 3x that.*
+
+### The Honest, Non-Cherry-Picked Finding
+
+**XGBoost's lead over the naive heuristic is NOT statistically
+significant** (paired bootstrap comparison: p=0.066). At other targeting
+thresholds, the picture shifts further — at top 10%, BG/NBD+Gamma-Gamma
+edges ahead; at top 30%, Random Forest and the naive heuristic are
+essentially tied. **All five approaches cluster closely together at every
+threshold tested.**
+
+The honest recommendation this supports: **a well-built RFM heuristic
+captures most of the available value on its own.** The bigger win for
+most businesses isn't which sophisticated model to buy — it's moving from
+*no systematic targeting* to *any* systematic targeting at all. That's a
+more useful, more trustworthy answer than an inflated "our ML beats
+everything" pitch, and it's exactly the kind of finding a client should
+be able to trust you to report even when it doesn't maximize the
+appearance of your own value-add.
+
+*(BG/NBD+Gamma-Gamma does have the best raw prediction accuracy — lowest
+MAE and RMSE — even though it's not the top ranker for targeting
+specifically. Different business questions favor different models; see
+[`docs/03_model_approaches.md`](docs/03_model_approaches.md).)*
+
+## What This Is Worth in Dollars
+
+On an illustrative $100,000/year retention marketing budget, targeting the
+top 20% of customers by predicted value:
+
+| Model | Revenue Captured | Lift Over Random | Estimated Added Value |
+| --- | --- | --- | --- |
+| XGBoost | 69.3% | +49.3 pts | **$49,297** |
+| Random Forest | 69.1% | +49.1 pts | $49,104 |
+| BG/NBD + Gamma-Gamma | 68.4% | +48.4 pts | $48,443 |
+| Naive Heuristic | 67.9% | +47.9 pts | $47,949 |
+| Linear Regression | 65.4% | +45.4 pts | $45,436 |
+
+**The interactive dashboard lets you plug in your own budget number** —
+see [How to Run](#how-to-run) below. This table is illustrative, not a
+certified forecast; see
+[`docs/05_roi_translation.md`](docs/05_roi_translation.md) for the
+explicit caveats.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[data/raw/CDNOW_master.txt<br/>69,659 real transactions] --> B[data_loader.py<br/>validation]
+    B --> C[rfm_features.py<br/>calibration/holdout temporal split]
+    C --> D[models.py<br/>3 approaches: heuristic, BG/NBD+GG, ML regression]
+    D --> E[benchmark.py<br/>customer-level train/test split<br/>+ bootstrap CIs + paired significance]
+    E --> F[roi_calculator.py<br/>translate to $ business impact]
+    E --> G[train.py<br/>orchestration + MLflow]
+    G --> H[results/*.json, *.csv, best_model.pkl]
+    H --> I[dashboard.py<br/>Streamlit, client-facing]
+    H --> J[MLflow UI<br/>experiment history]
+```
+
+## Project Structure
+
+```
+customer-ltv-benchmark/
+├── data/raw/CDNOW_master.txt      # real transaction data
+├── src/
+│   ├── data_loader.py              # parsing + validation
+│   ├── rfm_features.py             # RFM engineering + temporal split
+│   ├── models.py                   # 3 modeling philosophies
+│   ├── benchmark.py                # business metrics + bootstrap CIs
+│   ├── roi_calculator.py           # $ business translation
+│   ├── train.py                    # orchestration + MLflow
+│   └── dashboard.py                # client-facing Streamlit app
+├── tests/                          # 37 tests: data validation, temporal
+│                                    # leakage prevention, statistical
+│                                    # logic (incl. a real bug's regression
+│                                    # test), model behavior
+├── docs/                           # a tutorial doc per module
+├── results/                        # real, saved benchmark output
+├── .github/workflows/ci.yml
+├── Dockerfile, docker-compose.yml
+└── requirements.txt
+```
+
+## How to Run
+
+### Local
+
+```bash
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+
+python -m src.train                  # runs the full benchmark, saves results/
+pytest tests/ -v                      # 37 tests
+
+streamlit run src/dashboard.py        # the client-facing deliverable
+# opens at http://localhost:8501
+```
+
+### Docker
+
+```bash
+docker compose up --build
+# Dashboard:  http://localhost:8501
+# MLflow UI:  http://localhost:5000
+```
+
+(Run `python -m src.train` locally first — the dashboard reads its
+results, which are gitignored regenerated artifacts.)
+
+## Tutorial Docs
+
+1. [The Data and RFM Feature Engineering](docs/01_data_and_rfm_features.md)
+2. [Calibration/Holdout Methodology (read this one closely)](docs/02_calibration_holdout_methodology.md)
+3. [Three Modeling Philosophies](docs/03_model_approaches.md)
+4. [Business Metrics and the Bootstrap — including a real bug we found](docs/04_business_metrics_and_bootstrap.md)
+5. [Translating Results into Business Value](docs/05_roi_translation.md)
+6. [Experiment Tracking with MLflow](docs/06_mlflow_tracking.md)
+7. [The Client-Facing Dashboard](docs/07_dashboard.md)
+8. [Testing Strategy and CI](docs/08_testing_and_ci.md)
+
+## A Real Bug Found and Fixed While Building This
+
+Worth reading if you want to see the actual debugging process, not just
+the polished result: an early version of the bootstrap confidence
+interval produced mathematically impossible bounds (e.g., "156% of
+revenue captured"). The cause was a subtle pandas `.loc[]` behavior —
+duplicate index labels from bootstrap resampling triggered a
+cartesian-product expansion instead of a positional lookup, silently
+inflating results. Full story, root cause, and the fix (switching to
+positional numpy indexing) in
+[`docs/04_business_metrics_and_bootstrap.md`](docs/04_business_metrics_and_bootstrap.md),
+with a permanent regression test locking the fix in place.
+
+## What I'd Improve With More Time
+
+- **A live A/B test** comparing model-driven targeting against the status
+  quo on a real, ongoing business — the strongest possible validation,
+  beyond a historical holdout window.
+- **Customer segments, not just a single ranking** — e.g., "high value,
+  at-risk of churn" vs. "high value, currently engaged" likely warrant
+  different marketing treatments, not just a shared ranking.
+- **Cost-aware targeting** — this analysis assumes a fixed budget
+  allocated by rank; a fuller model would incorporate the marginal cost of
+  reaching each customer, not just their predicted value.
+- **Recency-weighted retraining** — customer behavior in 1997-98 may not
+  reflect a modern business; a production version would retrain
+  regularly on recent data and monitor for drift.
+- **A/B-testable creative, not just targeting** — WHO to target is half
+  the problem; WHAT to offer them is the other half, outside this
+  project's scope but the natural next engagement.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

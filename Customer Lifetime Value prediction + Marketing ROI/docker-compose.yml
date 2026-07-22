@@ -1,0 +1,30 @@
+# docker-compose.yml
+#
+# WHY THIS EXISTS: runs the client-facing dashboard and the MLflow tracking
+# UI as two independent services -- a client only ever needs the dashboard;
+# the MLflow UI is for you (or a technical collaborator) to dig into run
+# history, kept on a separate port so it's never accidentally exposed to
+# the client-facing service.
+
+version: "3.9"
+
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./results:/app/results:ro
+
+  mlflow-ui:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - "5000:5000"
+    command: >
+      bash -c "pip install --no-cache-dir mlflow==3.14.0 &&
+               mlflow ui --backend-store-uri sqlite:///mlflow.db --host 0.0.0.0 --port 5000"

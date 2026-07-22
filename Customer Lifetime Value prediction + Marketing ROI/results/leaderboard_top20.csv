@@ -1,0 +1,6 @@
+model,MAE,RMSE,spearman_corr,top20pct_revenue_capture,ci_95_low,ci_95_high
+XGBoost,35.45,93.77,0.431,0.693,0.6623,0.718
+RandomForest,35.21,90.83,0.443,0.691,0.6594,0.7176
+BG/NBD+GammaGamma,31.62,83.87,0.423,0.6844,0.6527,0.7105
+NaiveHeuristic,40.83,103.31,0.468,0.6795,0.6453,0.7047
+LinearRegression,36.49,93.94,0.423,0.6544,0.6192,0.6847
