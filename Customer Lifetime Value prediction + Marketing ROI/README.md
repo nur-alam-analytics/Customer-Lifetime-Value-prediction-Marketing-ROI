@@ -78,15 +78,18 @@ model here captures more than 3x that.*
 
 ### The Honest, Non-Cherry-Picked Finding
 
-**XGBoost's lead over the naive heuristic is NOT statistically
-significant** (paired bootstrap comparison: p=0.066). At other targeting
-thresholds, the picture shifts further — at top 10%, BG/NBD+Gamma-Gamma
-edges ahead; at top 30%, Random Forest and the naive heuristic are
-essentially tied. **All five approaches cluster closely together at every
-threshold tested.**
+**The saved benchmark shows only a small observed lead for XGBoost
+over the naive heuristic at the top-20% threshold.** An earlier version
+reported a paired-bootstrap p-value of 0.066, but that p-value was based
+on an uncentred bootstrap sign count and has been withdrawn. The current
+code reports the paired bootstrap interval for the difference instead.
+At other targeting thresholds, the ranking shifts — at top 10%,
+BG/NBD+Gamma-Gamma edges ahead; at top 30%, Random Forest and the naive
+heuristic are essentially tied. **The practical differences between
+approaches remain modest in this historical sample.**
 
 The honest recommendation this supports: **a well-built RFM heuristic
-captures most of the available value on its own.** The bigger win for
+captures most of the observed targeting advantage on its own.** The bigger win for
 most businesses isn't which sophisticated model to buy — it's moving from
 *no systematic targeting* to *any* systematic targeting at all. That's a
 more useful, more trustworthy answer than an inflated "our ML beats
