@@ -23,7 +23,7 @@ This project answers three questions a real business would actually ask:
 1. **Can we predict which customers will come back and how much they'll spend?**
 2. **Do we need expensive, complex machine learning to do it — or would a
    simple spreadsheet formula get us most of the value?**
-3. **What is that prediction actually worth in dollars, on our own marketing budget?**
+3. **How much historical holdout revenue is concentrated among the customers each model ranks highest?**
 
 It's built on real transaction data (not synthetic), validated with the
 methodology used in published customer lifetime value research (not just
@@ -128,7 +128,7 @@ flowchart TD
     A[data/raw/CDNOW_master.txt<br/>69,659 real transactions] --> B[data_loader.py<br/>validation]
     B --> C[rfm_features.py<br/>calibration/holdout temporal split]
     C --> D[models.py<br/>3 approaches: heuristic, BG/NBD+GG, ML regression]
-    D --> E[benchmark.py<br/>customer-level train/test split<br/>+ bootstrap CIs + paired significance]
+    D --> E[benchmark.py<br/>customer-level train/test split<br/>+ customer-bootstrap CIs + paired difference interval]
     E --> F[targeting summary<br/>compare holdout revenue capture]
     E --> G[train.py<br/>orchestration + MLflow]
     G --> H[results/*.json, *.csv, best_model.pkl]
@@ -192,7 +192,7 @@ results, which are gitignored regenerated artifacts.)
 2. [Calibration/Holdout Methodology (read this one closely)](docs/02_calibration_holdout_methodology.md)
 3. [Three Modeling Philosophies](docs/03_model_approaches.md)
 4. [Business Metrics and the Bootstrap — including a real bug we found](docs/04_business_metrics_and_bootstrap.md)
-5. [Translating Results into Business Value](docs/05_roi_translation.md)
+5. [Interpreting Revenue Capture and Its Limits](docs/05_roi_translation.md)
 6. [Experiment Tracking with MLflow](docs/06_mlflow_tracking.md)
 7. [The Client-Facing Dashboard](docs/07_dashboard.md)
 8. [Testing Strategy and CI](docs/08_testing_and_ci.md)
