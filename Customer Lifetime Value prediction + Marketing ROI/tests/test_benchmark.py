@@ -93,7 +93,7 @@ def test_gain_capture_ci_widens_with_smaller_sample():
 
 def test_compare_gain_capture_detects_obvious_difference():
     """Model A perfectly identifies the top spenders; Model B is random.
-    The comparison must detect A as significantly better."""
+    The paired bootstrap interval should exclude zero for this clear separation."""
     rng = np.random.default_rng(11)
     actuals = pd.Series(rng.exponential(scale=50, size=2000))
     predictions_a = actuals.copy()  # perfect ranking
@@ -101,12 +101,12 @@ def test_compare_gain_capture_detects_obvious_difference():
 
     result = compare_gain_capture(predictions_a, predictions_b, actuals, top_pct=0.2, n_bootstrap=300)
     assert result["diff"] > 0
-    assert result["significant"] is True
+    assert result["ci_excludes_zero"] is True
 
 
 def test_compare_gain_capture_no_difference_for_identical_predictions():
     """Comparing a model against an exact copy of itself must show zero
-    difference and no significance -- the most basic sanity check for the
+    difference and an interval containing zero -- the most basic sanity check for the
     comparison logic."""
     rng = np.random.default_rng(5)
     actuals = pd.Series(rng.exponential(scale=30, size=500))
@@ -114,7 +114,7 @@ def test_compare_gain_capture_no_difference_for_identical_predictions():
 
     result = compare_gain_capture(predictions, predictions, actuals, top_pct=0.2, n_bootstrap=200)
     assert result["diff"] == pytest.approx(0.0)
-    assert result["significant"] is False
+    assert result["ci_excludes_zero"] is False
 
 
 def test_build_leaderboard_sorts_by_capture_descending():
