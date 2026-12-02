@@ -1,23 +1,7 @@
 """
-dashboard.py
-
-WHY THIS MODULE EXISTS
------------------------
-A recruiter reads code. A CLIENT reads a dashboard. This is the single
-biggest design difference between this project and the credit-risk
-benchmarking framework: the primary deliverable here is something a
-non-technical stakeholder can open, click around in, and understand
-without reading a line of Python -- exactly what actually gets a
-freelance/consulting engagement signed.
-
-Every number shown here traces back to a real, saved benchmark result
-(results/training_summary.json, results/leaderboard_top*.csv) -- nothing
-on this dashboard is fabricated for presentation; it's the same pipeline
-covered in the tutorial docs, just surfaced for a business audience
-instead of an engineering one.
-
-Run with:
-    streamlit run src/dashboard.py
+Streamlit dashboard for the Customer Lifetime Value benchmark.
+The dashboard presents historical holdout model comparisons, not
+incremental marketing ROI or causal campaign outcomes.
 """
 
 import json
@@ -45,74 +29,65 @@ def main():
 
     st.title("📈 Customer Lifetime Value Benchmark")
     st.caption(
-        "Which model best predicts which customers are worth investing marketing budget in — "
-        "benchmarked with a proper held-out validation methodology, not just a demo."
+        "Which model best ranks customers by future spend? "
+        "Compared on a historical, customer-level holdout—not a live campaign experiment."
     )
 
-    # --- Top-line business metrics ---
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Customers Analyzed", f"{summary['n_customers']:,}")
     col2.metric("Repeat Purchasers", f"{summary['n_customers_returned']:,}",
                 f"{summary['n_customers_returned']/summary['n_customers']*100:.1f}% of customers")
-    col3.metric("Revenue in Validation Window", f"${summary['total_holdout_revenue']:,.0f}")
-    col4.metric("Best Model", summary["winner"])
+    col3.metric("Revenue in Holdout Window", f"${summary['total_holdout_revenue']:,.0f}")
+    col4.metric("Highest Capture Model", summary["winner"])
 
     st.divider()
 
-    # --- Interactive ROI calculator ---
-    st.subheader("💰 What's This Worth to Your Business?")
+    st.subheader("Observed Revenue Capture Advantage")
     st.write(
-        "Enter your own annual marketing/retention budget below to see the estimated "
-        "value of targeting customers by predicted lifetime value, instead of targeting randomly."
+        "Choose the share of customers ranked for review. The figures show what fraction "
+        "of historical holdout revenue came from that ranked group, compared with the "
+        "same-sized random-selection reference."
     )
-
-    budget_col, pct_col = st.columns(2)
-    annual_budget = budget_col.number_input(
-        "Annual marketing/retention budget ($)", min_value=1000, value=100_000, step=5000
-    )
-    top_pct = pct_col.select_slider(
-        "Target the top X% of customers by predicted value", options=[0.1, 0.2, 0.3], value=0.2,
+    top_pct = st.select_slider(
+        "Share of customers selected by predicted value",
+        options=[0.1, 0.2, 0.3], value=0.2,
         format_func=lambda x: f"{int(x*100)}%"
     )
 
-    lb = leaderboards[top_pct]
+    lb = leaderboards[top_pct].copy()
     capture_col = [c for c in lb.columns if "revenue_capture" in c][0]
-    lb = lb.copy()
-    lb["lift_over_random"] = lb[capture_col] - top_pct
-    lb["estimated_added_value"] = lb["lift_over_random"] * annual_budget
-    lb_display = lb.sort_values("estimated_added_value", ascending=False)
-
+    ci_low_col = [c for c in lb.columns if "ci_95_low" in c][0]
+    ci_high_col = [c for c in lb.columns if "ci_95_high" in c][0]
+    lb["capture_advantage_pp"] = (lb[capture_col] - top_pct) * 100
+    lb_display = lb.sort_values("capture_advantage_pp", ascending=False)
     best_row = lb_display.iloc[0]
+
     st.success(
-        f"**Using {best_row['model']}** to target your top {int(top_pct*100)}% of customers "
-        f"captures an estimated **{best_row[capture_col]*100:.1f}% of revenue** "
-        f"(vs. {int(top_pct*100)}% from random targeting) — "
-        f"worth an estimated **${best_row['estimated_added_value']:,.0f}/year** "
-        f"in better-targeted spend on a ${annual_budget:,.0f} budget."
+        f"**{best_row['model']}** ranked a top {int(top_pct*100)}% customer group "
+        f"that accounted for **{best_row[capture_col]*100:.1f}%** of holdout revenue. "
+        f"That is **{best_row['capture_advantage_pp']:.1f} percentage points** above "
+        f"the {int(top_pct*100)}% random-selection reference."
     )
 
     fig = px.bar(
-        lb_display, x="model", y="estimated_added_value",
-        title=f"Estimated Added Value by Model (targeting top {int(top_pct*100)}%)",
-        labels={"estimated_added_value": "Estimated Added Value ($)", "model": "Model"},
-        color="estimated_added_value", color_continuous_scale="Blues",
+        lb_display, x="model", y="capture_advantage_pp",
+        title=f"Observed Holdout Revenue-Capture Advantage (Top {int(top_pct*100)}%)",
+        labels={"capture_advantage_pp": "Percentage points above random reference", "model": "Model"},
     )
-    fig.update_layout(showlegend=False)
     st.plotly_chart(fig, use_container_width=True)
 
-    st.divider()
-
-    # --- Model comparison detail ---
-    st.subheader("🔍 Model Comparison Detail")
-    st.write(
-        "Revenue capture with 95% confidence intervals — models whose intervals overlap "
-        "substantially should be considered statistically tied, not ranked as strictly better/worse."
+    st.warning(
+        "**This is not marketing ROI or incremental revenue.** A revenue-capture share "
+        "cannot be multiplied by a marketing budget to estimate added dollars. The analysis "
+        "does not observe campaign treatment, contact costs, contribution margin, or a "
+        "control-group outcome. A controlled campaign experiment is needed to estimate "
+        "incremental commercial impact."
     )
 
+    st.divider()
+    st.subheader("Model Comparison Detail")
     fig2 = go.Figure()
     lb_sorted = lb.sort_values(capture_col, ascending=True)
-    ci_low_col = [c for c in lb.columns if "ci_95_low" in c][0]
-    ci_high_col = [c for c in lb.columns if "ci_95_high" in c][0]
     fig2.add_trace(go.Bar(
         y=lb_sorted["model"], x=lb_sorted[capture_col], orientation="h",
         error_x=dict(
@@ -120,27 +95,22 @@ def main():
             array=lb_sorted[ci_high_col] - lb_sorted[capture_col],
             arrayminus=lb_sorted[capture_col] - lb_sorted[ci_low_col],
         ),
-        marker_color="#2F5496",
     ))
-    fig2.add_vline(x=top_pct, line_dash="dash", line_color="red",
-                    annotation_text="Random targeting baseline")
+    fig2.add_vline(x=top_pct, line_dash="dash", annotation_text="Random-selection reference")
     fig2.update_layout(
-        title=f"Revenue Capture at Top {int(top_pct*100)}% Targeting (with 95% CI)",
-        xaxis_title="Fraction of Total Revenue Captured", height=350,
+        title=f"Share of Holdout Revenue from Top {int(top_pct*100)}% (Customer Bootstrap 95% CI)",
+        xaxis_title="Fraction of total holdout revenue", height=350,
     )
     st.plotly_chart(fig2, use_container_width=True)
 
     st.info(
-        "**Why the honest comparison matters:** if two models' confidence intervals overlap, "
-        "the 'better' one in this table might just be noise. This dashboard shows you both the "
-        "ranking AND the uncertainty around it — most vendor demos show only the first."
+        "Intervals shown are customer-bootstrap intervals for each model's capture share. "
+        "Overlap is not a formal paired model-comparison test and should not be used alone "
+        "to declare models equivalent or different."
     )
-
-    st.divider()
     st.caption(
-        "Methodology: models are trained on each customer's purchase history through a cutoff "
-        "date, then evaluated against their ACTUAL spend in a later, held-out period they were "
-        "never trained on — see docs/ in the repository for full methodology."
+        "Dataset: CDNOW historical transactions (1997–1998). The holdout results describe "
+        "this dataset and period; they do not establish performance on a current business."
     )
 
 
