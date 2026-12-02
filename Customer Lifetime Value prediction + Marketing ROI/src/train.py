@@ -5,13 +5,13 @@ WHY THIS MODULE EXISTS
 -----------------------
 The single entry point tying every module together: load transactions ->
 split calibration/holdout -> compute RFM features -> benchmark every
-model -> track results in MLflow -> save the winning model + a client-
-ready ROI summary. Re-running this after any pipeline change automatically
+model -> track results in MLflow -> save the winning model + a
+holdout targeting summary. Re-running this after any pipeline change automatically
 re-evaluates which model wins, rather than trusting a stale assumption.
 
 Usage:
     python -m src.train
-    python -m src.train --top-pct 0.2 --annual-budget 100000
+    python -m src.train --top-pct 0.2
 """
 
 import argparse
@@ -78,15 +78,13 @@ def main():
         results[winner_name].actuals, top_pct=args.top_pct,
     )
     print(f"\n=== Winner: {winner_name} ===")
-    print(f"vs. runner-up ({runner_up_name}): diff={comparison['diff']:.4f}, "
-          f"p={comparison['p_value']:.4f}, significant={comparison['significant']}")
-    if not comparison["significant"]:
-        print(f"NOTE: The lead is NOT statistically significant -- {winner_name} and "
-              f"{runner_up_name} should be treated as roughly tied for this business.")
+    print(f"Paired bootstrap difference: {comparison['diff']:.4f}")
+    print(f"95% paired bootstrap interval: [{comparison['ci_low']:.4f}, {comparison['ci_high']:.4f}]")
+    print(f"Interval excludes zero: {comparison['ci_excludes_zero']}")
 
-    print("\n=== Client-facing ROI summary ===")
-    roi_table = build_roi_summary_table(results, top_pct=args.top_pct, annual_marketing_spend=args.annual_budget)
-    print(roi_table.to_string(index=False))
+    print("\n=== Observed holdout revenue-capture advantage (not ROI) ===")
+    targeting_table = build_targeting_summary_table(results, top_pct=args.top_pct)
+    print(targeting_table.to_string(index=False))
 
     # Refit the winning model on ALL customers for deployment (only meaningful
     # for the ML regression models -- BG/NBD+GammaGamma and the naive
@@ -104,7 +102,6 @@ def main():
     summary = {
         "winner": winner_name,
         "runner_up": runner_up_name,
-        "winner_significantly_better": comparison["significant"],
         "leaderboard": leaderboard.to_dict(orient="records"),
         "total_holdout_revenue": float(holdout_target.sum()),
         "n_customers": int(len(rfm)),
