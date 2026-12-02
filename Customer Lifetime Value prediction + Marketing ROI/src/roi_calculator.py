@@ -1,19 +1,9 @@
-"""
-roi_calculator.py
+""" 
+Legacy module filename retained for repository compatibility.
 
-WHY THIS MODULE EXISTS
------------------------
-"Spearman correlation = 0.43" means nothing to a business stakeholder.
-"Targeting your top 20% of customers with this model captures $X more
-revenue than targeting randomly, worth $Y at your current marketing
-budget" is the sentence that actually gets a project approved or a client
-signed. This module exists purely to do that translation -- it contains
-no new modeling logic, only business-framing arithmetic on top of
-benchmark.py's output.
-
-Concepts used here: none new -- this is deliberately simple, on purpose.
-The sophistication belongs in the modeling; the OUTPUT belongs in plain
-business language.
+This module reports historical revenue-capture concentration on the
+held-out customer sample. It does not calculate marketing ROI, incremental
+revenue, profit, or financial return.
 """
 
 from dataclasses import dataclass
@@ -24,67 +14,44 @@ from src.benchmark import ModelBenchmarkResult, compute_gain_capture
 
 
 @dataclass
-class ROIEstimate:
+class TargetingSummary:
     model_name: str
     top_pct: float
     revenue_capture_pct: float
-    random_baseline_pct: float
-    lift_over_random: float
-    estimated_dollar_value: float
+    random_reference_pct: float
+    capture_advantage: float
 
 
-def estimate_roi(
-    result: ModelBenchmarkResult, top_pct: float, annual_marketing_spend: float
-) -> ROIEstimate:
-    """Translate a model's gain-capture percentage into an estimated
-    dollar value, framed against a hypothetical marketing budget.
+def summarize_targeting(result: ModelBenchmarkResult, top_pct: float) -> TargetingSummary:
+    """Summarize observed holdout revenue concentration for a ranked group.
 
-    The core logic: if a business currently spends `annual_marketing_spend`
-    targeting customers RANDOMLY (or with no systematic targeting at all),
-    and switches to targeting the top `top_pct` of customers ranked by this
-    model's predicted value, the REVENUE CAPTURED by that same spend
-    increases by the model's lift over the random baseline.
-
-    This is a simplified illustration, not a certified financial forecast
-    -- it assumes the relationship between "revenue captured in this
-    historical holdout window" and "marketing effectiveness" is roughly
-    proportional, which is a reasonable first-order approximation for a
-    pitch/scoping conversation, not a number to put in a board deck without
-    further validation on the client's own data and business model.
+    The difference from the random-selection reference is descriptive.
+    It is not a causal campaign effect or a dollar-valued business return.
     """
-    revenue_capture_pct = compute_gain_capture(result.predictions, result.actuals, top_pct)
-    random_baseline_pct = top_pct  # a random top_pct sample captures ~top_pct of total revenue, on average
-    lift = revenue_capture_pct - random_baseline_pct
-
-    estimated_dollar_value = annual_marketing_spend * lift
-
-    return ROIEstimate(
+    capture = compute_gain_capture(result.predictions, result.actuals, top_pct)
+    return TargetingSummary(
         model_name=result.model_name,
         top_pct=top_pct,
-        revenue_capture_pct=revenue_capture_pct,
-        random_baseline_pct=random_baseline_pct,
-        lift_over_random=lift,
-        estimated_dollar_value=estimated_dollar_value,
+        revenue_capture_pct=capture,
+        random_reference_pct=top_pct,
+        capture_advantage=capture - top_pct,
     )
 
 
-def build_roi_summary_table(
-    results: dict[str, ModelBenchmarkResult], top_pct: float, annual_marketing_spend: float
+def build_targeting_summary_table(
+    results: dict[str, ModelBenchmarkResult], top_pct: float
 ) -> pd.DataFrame:
-    """A client-ready table: one row per model, in plain business language."""
+    """Build a comparison table of observed holdout capture advantage."""
     rows = []
     for name, result in results.items():
-        roi = estimate_roi(result, top_pct, annual_marketing_spend)
+        summary = summarize_targeting(result, top_pct)
         rows.append({
             "model": name,
-            "revenue_captured": f"{roi.revenue_capture_pct*100:.1f}%",
-            "vs_random_targeting": f"{roi.random_baseline_pct*100:.1f}%",
-            "lift": f"+{roi.lift_over_random*100:.1f} pts",
-            "estimated_added_value": roi.estimated_dollar_value,
+            "holdout_revenue_capture": summary.revenue_capture_pct,
+            "random_reference": summary.random_reference_pct,
+            "capture_advantage_pp": summary.capture_advantage * 100,
         })
-    df = pd.DataFrame(rows).sort_values("estimated_added_value", ascending=False)
-    df["estimated_added_value"] = df["estimated_added_value"].map(lambda v: f"${v:,.0f}")
-    return df
+    return pd.DataFrame(rows).sort_values("capture_advantage_pp", ascending=False).reset_index(drop=True)
 
 
 if __name__ == "__main__":
@@ -97,9 +64,7 @@ if __name__ == "__main__":
     rfm = compute_rfm_features(split.calibration_transactions, split.cutoff_date)
     holdout_target = compute_holdout_target(split.holdout_transactions, rfm.index)
     holdout_weeks = (split.holdout_end_date - split.cutoff_date).days / 7
-
     results = run_full_benchmark(rfm, holdout_target, holdout_weeks)
 
-    print("=== Example: $100,000/year retention marketing budget, targeting top 20% ===\n")
-    table = build_roi_summary_table(results, top_pct=0.2, annual_marketing_spend=100_000)
-    print(table.to_string(index=False))
+    print("=== Observed holdout revenue capture: top 20% of ranked customers ===")
+    print(build_targeting_summary_table(results, top_pct=0.2).to_string(index=False))
