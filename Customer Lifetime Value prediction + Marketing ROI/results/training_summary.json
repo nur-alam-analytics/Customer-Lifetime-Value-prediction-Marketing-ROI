@@ -1,7 +1,6 @@
 {
   "winner": "XGBoost",
   "runner_up": "RandomForest",
-  "winner_significantly_better": false,
   "leaderboard": [
     {
       "model": "XGBoost",

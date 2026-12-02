@@ -222,14 +222,13 @@ def compare_gain_capture(
     point_diff = compute_gain_capture(pred_a_arr, actual_arr, top_pct) - \
                  compute_gain_capture(pred_b_arr, actual_arr, top_pct)
     ci_low, ci_high = np.percentile(diffs, [2.5, 97.5])
-    # A bootstrap-based "p-value": twice the fraction of bootstrap differences
-    # on the opposite side of zero from the point estimate -- the standard
-    # bootstrap analogue of a two-sided significance test.
-    p_value = 2 * min((diffs >= 0).mean(), (diffs <= 0).mean())
-
+    # Use the paired percentile interval as a descriptive uncertainty summary.
+    # Do not turn the raw fraction of bootstrap signs into a p-value: without
+    # a null-centred reference distribution that quantity is not a valid
+    # two-sided inferential p-value.
     return {
         "diff": float(point_diff), "ci_low": float(ci_low), "ci_high": float(ci_high),
-        "p_value": float(min(p_value, 1.0)), "significant": bool(ci_low > 0 or ci_high < 0),
+        "ci_excludes_zero": bool(ci_low > 0 or ci_high < 0),
     }
 
 
@@ -276,5 +275,4 @@ if __name__ == "__main__":
     )
     print(f"Difference in top-20% revenue capture: {comparison['diff']:.4f}")
     print(f"95% CI on difference: [{comparison['ci_low']:.4f}, {comparison['ci_high']:.4f}]")
-    print(f"Bootstrap p-value: {comparison['p_value']:.4f}")
-    print(f"Statistically significant: {comparison['significant']}")
+    print(f"Paired bootstrap interval excludes zero: {comparison['ci_excludes_zero']}")
