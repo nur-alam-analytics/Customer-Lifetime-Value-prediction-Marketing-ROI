@@ -67,8 +67,8 @@ def compute_gain_capture(predictions: pd.Series, actuals: pd.Series, top_pct: fl
 
     A model with zero skill (random ranking) would capture roughly
     top_pct of total revenue on average. A useful model captures
-    substantially MORE than top_pct -- that excess is the concrete,
-    dollar-denominated value the model adds over not using it at all.
+    substantially MORE than top_pct. This is a descriptive difference in
+    historical revenue concentration, not a dollar-valued business return.
 
     Implementation note: this works on plain numpy arrays, aligned by
     POSITION, not on pandas Series .loc[] by label. That's a deliberate
