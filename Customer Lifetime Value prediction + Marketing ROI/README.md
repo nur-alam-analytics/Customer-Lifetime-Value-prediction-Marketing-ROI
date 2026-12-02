@@ -99,24 +99,24 @@ MAE and RMSE — even though it's not the top ranker for targeting
 specifically. Different business questions favor different models; see
 [`docs/03_model_approaches.md`](docs/03_model_approaches.md).)*
 
-## What This Is Worth in Dollars
+## What the Targeting Results Do—and Do Not—Show
 
-On an illustrative $100,000/year retention marketing budget, targeting the
-top 20% of customers by predicted value:
+On the held-out CDNOW customers, the models rank customers so that the
+selected top 20% account for 65.4%–69.3% of observed holdout revenue.
+This is a **historical revenue-concentration result**, not an estimate of
+incremental revenue, marketing ROI, or money saved by changing campaign
+targeting.
 
-| Model | Revenue Captured | Lift Over Random | Estimated Added Value |
-| --- | --- | --- | --- |
-| XGBoost | 69.3% | +49.3 pts | **$49,297** |
-| Random Forest | 69.1% | +49.1 pts | $49,104 |
-| BG/NBD + Gamma-Gamma | 68.4% | +48.4 pts | $48,443 |
-| Naive Heuristic | 67.9% | +47.9 pts | $47,949 |
-| Linear Regression | 65.4% | +45.4 pts | $45,436 |
+For example, XGBoost's 69.3% capture is 49.3 percentage points above the
+20% random-selection reference. That describes how holdout revenue was
+distributed among customers ranked by the model. It does **not** mean a
+$100,000 marketing budget would generate $49,300 in added revenue.
 
-**The interactive dashboard lets you plug in your own budget number** —
-see [How to Run](#how-to-run) below. This table is illustrative, not a
-certified forecast; see
-[`docs/05_roi_translation.md`](docs/05_roi_translation.md) for the
-explicit caveats.
+A credible financial return estimate would need a defined intervention,
+campaign and contact costs, contribution margin, a comparable control
+group, and incremental outcomes measured in a controlled experiment.
+The dashboard therefore reports the observed capture advantage in
+percentage points—not a dollar ROI estimate.
 
 ## Architecture
 
@@ -126,7 +126,7 @@ flowchart TD
     B --> C[rfm_features.py<br/>calibration/holdout temporal split]
     C --> D[models.py<br/>3 approaches: heuristic, BG/NBD+GG, ML regression]
     D --> E[benchmark.py<br/>customer-level train/test split<br/>+ bootstrap CIs + paired significance]
-    E --> F[roi_calculator.py<br/>translate to $ business impact]
+    E --> F[targeting summary<br/>compare holdout revenue capture]
     E --> G[train.py<br/>orchestration + MLflow]
     G --> H[results/*.json, *.csv, best_model.pkl]
     H --> I[dashboard.py<br/>Streamlit, client-facing]
@@ -143,7 +143,7 @@ customer-ltv-benchmark/
 │   ├── rfm_features.py             # RFM engineering + temporal split
 │   ├── models.py                   # 3 modeling philosophies
 │   ├── benchmark.py                # business metrics + bootstrap CIs
-│   ├── roi_calculator.py           # $ business translation
+│   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
 │   └── dashboard.py                # client-facing Streamlit app
 ├── tests/                          # 37 tests: data validation, temporal
