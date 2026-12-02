@@ -78,13 +78,17 @@ using the SAME resampled customers for both models on each bootstrap
 iteration, then check whether the resulting distribution of differences
 excludes zero.
 
-**Our actual, honest result:** XGBoost's lead over the naive heuristic for
-top-20% targeting has p=0.066 — not significant at the conventional 0.05
-threshold. The "best" model on the leaderboard is not clearly better than
-a spreadsheet formula, for this specific business question. Reporting
-that honestly, rather than declaring XGBoost the winner without
-qualification, is what separates a trustworthy analysis from a sales
-pitch.
+The saved comparison reports a small observed difference between
+XGBoost and the naive heuristic. The earlier implementation also reported
+a bootstrap sign-count p-value; that calculation did not construct a
+null-centred reference distribution and should not be interpreted as a
+valid inferential p-value. The benchmark now reports the paired bootstrap
+interval for the difference and whether that interval crosses zero,
+without presenting the old p-value as confirmatory evidence.
+
+This remains a resampling summary on one historical customer holdout.
+It does not establish that either targeting strategy would cause more
+incremental revenue in a live campaign.
 
 ## Try It Yourself
 
