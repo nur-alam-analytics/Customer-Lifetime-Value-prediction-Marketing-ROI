@@ -24,7 +24,7 @@ import mlflow
 from src.data_loader import load_raw_transactions
 from src.rfm_features import split_calibration_holdout, compute_rfm_features, compute_holdout_target
 from src.benchmark import run_full_benchmark, build_leaderboard, compare_gain_capture
-from src.roi_calculator import build_roi_summary_table
+from src.roi_calculator import build_targeting_summary_table
 from src.models import get_ml_regression_models, ML_FEATURE_COLUMNS
 
 
@@ -34,7 +34,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cutoff-date", type=str, default="1997-09-30")
     parser.add_argument("--holdout-end-date", type=str, default="1998-06-30")
     parser.add_argument("--top-pct", type=float, default=0.2)
-    parser.add_argument("--annual-budget", type=float, default=100_000)
     parser.add_argument("--model-out", type=str, default="results/best_model.pkl")
     parser.add_argument("--mlflow-uri", type=str, default="sqlite:///mlflow.db")
     return parser
