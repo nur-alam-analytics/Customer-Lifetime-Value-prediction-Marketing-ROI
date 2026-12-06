@@ -33,7 +33,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data-path", type=str, default="data/raw/CDNOW_master.txt")
     parser.add_argument("--cutoff-date", type=str, default="1997-09-30")
     parser.add_argument("--holdout-end-date", type=str, default="1998-06-30")
-    parser.add_argument("--top-pct", type=float, default=0.2)
+    parser.add_argument("--top-pct", type=float, choices=[0.1, 0.2, 0.3], default=0.2)
     parser.add_argument("--model-out", type=str, default="results/best_model.pkl")
     parser.add_argument("--mlflow-uri", type=str, default="sqlite:///mlflow.db")
     return parser
