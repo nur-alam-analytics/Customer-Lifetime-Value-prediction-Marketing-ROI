@@ -55,6 +55,13 @@ def main():
     print(f"Running benchmark across {len(rfm):,} customers...")
     results = run_full_benchmark(rfm, holdout_target, holdout_weeks)
 
+    # Persist all three dashboard targeting thresholds from this same run.
+    Path("results").mkdir(parents=True, exist_ok=True)
+    for pct in [0.1, 0.2, 0.3]:
+        build_leaderboard(results, top_pct=pct).to_csv(
+            f"results/leaderboard_top{int(pct*100)}.csv", index=False
+        )
+
     leaderboard = build_leaderboard(results, top_pct=args.top_pct)
     print(f"\n=== Leaderboard (top-{int(args.top_pct*100)}% revenue capture) ===")
     print(leaderboard.to_string(index=False))
