@@ -39,12 +39,12 @@ def main():
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Customers Analyzed", f"{summary['n_customers']:,}")
     col2.metric(
-        "Repeat Purchasers",
+        "Customers Who Returned",
         f"{summary['n_customers_returned']:,}",
         f"{summary['n_customers_returned']/summary['n_customers']*100:.1f}% of customers",
     )
     col3.metric("Revenue in Holdout Window", f"${summary['total_holdout_revenue']:,.0f}")
-    col4.metric("Highest Observed Capture", summary["winner"])
+    col4.metric("Models Compared", str(len(summary["leaderboard"])))
 
     st.divider()
 
