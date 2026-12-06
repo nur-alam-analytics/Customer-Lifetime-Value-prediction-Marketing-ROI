@@ -5,9 +5,8 @@ WHY THIS MODULE EXISTS
 -----------------------
 The single entry point tying every module together: load transactions ->
 split calibration/holdout -> compute RFM features -> benchmark every
-model -> track results in MLflow -> save the winning model + a
-holdout targeting summary. Re-running this after any pipeline change automatically
-re-evaluates which model wins, rather than trusting a stale assumption.
+model -> track results in MLflow -> save benchmark summaries and
+customer-level out-of-sample predictions.
 
 Usage:
     python -m src.train
@@ -20,6 +19,7 @@ from pathlib import Path
 
 import joblib
 import mlflow
+import pandas as pd
 
 from src.data_loader import load_raw_transactions
 from src.rfm_features import split_calibration_holdout, compute_rfm_features, compute_holdout_target
@@ -77,7 +77,7 @@ def main():
         results[winner_name].predictions, results[runner_up_name].predictions,
         results[winner_name].actuals, top_pct=args.top_pct,
     )
-    print(f"\n=== Winner: {winner_name} ===")
+    print(f"\n=== Highest observed capture: {winner_name} ===")
     print(f"Paired bootstrap difference: {comparison['diff']:.4f}")
     print(f"95% paired bootstrap interval: [{comparison['ci_low']:.4f}, {comparison['ci_high']:.4f}]")
     print(f"Interval excludes zero: {comparison['ci_excludes_zero']}")
@@ -85,6 +85,23 @@ def main():
     print("\n=== Observed holdout revenue-capture advantage (not ROI) ===")
     targeting_table = build_targeting_summary_table(results, top_pct=args.top_pct)
     print(targeting_table.to_string(index=False))
+
+    # Save predictions only for the customer-level test cohort. These are
+    # out-of-sample predictions from models that were not fit on these customers.
+    test_ids = results[winner_name].actuals.index
+    customer_results = rfm.loc[test_ids].copy()
+    customer_results["actual_holdout_spend"] = results[winner_name].actuals
+    for model_name, model_result in results.items():
+        customer_results[f"predicted_{model_name}"] = model_result.predictions
+    customer_results.index.name = "customer_id"
+    Path("results").mkdir(parents=True, exist_ok=True)
+    customer_results.reset_index().to_csv(
+        "results/customer_level_holdout_predictions.csv", index=False
+    )
+    print(
+        f"Saved out-of-sample customer predictions for {len(customer_results):,} "
+        "held-out customers to results/customer_level_holdout_predictions.csv"
+    )
 
     # Refit the winning model on ALL customers for deployment (only meaningful
     # for the ML regression models -- BG/NBD+GammaGamma and the naive
