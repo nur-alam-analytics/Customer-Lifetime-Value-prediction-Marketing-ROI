@@ -29,8 +29,9 @@ class DataValidationError(Exception):
 def load_raw_transactions(path: str | Path) -> pd.DataFrame:
     """Parse the raw CDNOW_master.txt file into a clean transactions DataFrame.
 
-    The raw file is whitespace-delimited with no header, fixed columns:
-    customer_id, date (YYYYMMDD), number_of_cds, dollar_value.
+    The raw file is whitespace-delimited and includes a header row:
+    customer_id, date, number_of_cds, dollar_value.
+    The loader assigns stable internal column names and parses YYYYMMDD dates.
 
     Returns:
         DataFrame with columns [customer_id, date, quantity, dollar_value],
