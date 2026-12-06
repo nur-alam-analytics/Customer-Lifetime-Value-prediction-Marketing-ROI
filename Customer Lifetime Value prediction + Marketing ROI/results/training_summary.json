@@ -50,5 +50,6 @@
   ],
   "total_holdout_revenue": 776961.1299999999,
   "n_customers": 23570,
-  "n_customers_returned": 7058
+  "n_customers_returned": 7058,
+  "repeat_buyer_inactivity_median_days": 101.0
 }
