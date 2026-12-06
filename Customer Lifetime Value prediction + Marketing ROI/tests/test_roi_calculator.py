@@ -15,7 +15,7 @@ def _make_result(name, predictions, actuals):
 
 
 def test_summary_reports_capture_and_random_reference_without_dollar_roi():
-    actuals = [100, 80, 60, 0, 0, 0, 0, 0, 0, 0]
+    actuals = [100, 80, 0, 0, 0, 0, 0, 0, 0, 0]
     result = _make_result("Perfect", actuals, actuals)
     summary = summarize_targeting(result, top_pct=0.2)
 
