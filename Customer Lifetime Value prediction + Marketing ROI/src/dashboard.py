@@ -166,10 +166,15 @@ def main():
             view = customers.copy()
             view["inactive_days_at_cutoff"] = (view["T"] - view["recency"]).clip(lower=0)
             repeat_mask = view["frequency"] > 0
-            if repeat_mask.any():
-                inactivity_median = view.loc[repeat_mask, "inactive_days_at_cutoff"].median()
-            else:
-                inactivity_median = 0
+            # Use a fixed threshold calculated from the full calibration
+            # population, not a threshold tuned to the held-out test cohort.
+            inactivity_median = summary.get("repeat_buyer_inactivity_median_days")
+            if inactivity_median is None:
+                inactivity_median = (
+                    view.loc[repeat_mask, "inactive_days_at_cutoff"].median()
+                    if repeat_mask.any()
+                    else 0
+                )
 
             view["segment"] = "One-time / no repeat purchase"
             view.loc[
@@ -195,7 +200,7 @@ def main():
             segment_summary["repeat_rate"] = segment_summary["repeat_rate"] * 100
             st.caption(
                 f"Repeat-buyer split: median inactivity of {inactivity_median:.0f} days "
-                "within the held-out repeat-buyer cohort."
+                "among repeat buyers in the full calibration population."
             )
             st.dataframe(
                 segment_summary.rename(
