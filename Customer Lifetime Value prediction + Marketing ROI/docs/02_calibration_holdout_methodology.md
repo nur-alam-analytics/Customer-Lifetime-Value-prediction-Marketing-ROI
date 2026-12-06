@@ -29,10 +29,12 @@ split = split_calibration_holdout(transactions, cutoff_date="1997-09-30", holdou
   spend here — this is the ground truth every model tries to predict,
   using only calibration-period information.
 
-This exact split (calibration ending 1997-09-30, holdout running to
-1998-06-30) is the standard split used in the original CDNOW/BTYD
-literature — using it lets our benchmark numbers be sanity-checked against
-published research, not just trusted on faith.
+This reproducible historical split uses calibration data through
+1997-09-30 and holdout data through 1998-06-30, giving an approximately
+39-week prediction horizon. It is a fixed-horizon customer-spend benchmark,
+not a prediction of value over an indefinite customer lifetime. Results from
+this single historical period should not be assumed to generalize to other
+retailers or future market conditions.
 
 ## Why This Matters More Than It Might Seem
 
