@@ -33,10 +33,10 @@ This is a descriptive ranking exercise. The dashboard labels the highest observe
 The customer-level test cohort is grouped using only information available at the calibration cutoff:
 
 1. One-time / no repeat purchase: zero repeat purchases in the calibration period.
-2. More recently active repeat buyer: at least one repeat purchase, with inactivity at or below the median among repeat buyers in the test cohort.
-3. Longer-inactive repeat buyer: at least one repeat purchase, with inactivity above that median.
+2. More recently active repeat buyer: at least one repeat purchase, with inactivity at or below the median among repeat buyers in the full calibration population.
+3. Longer-inactive repeat buyer: at least one repeat purchase, with inactivity above that calibration-population median.
 
-Inactivity is calculated as customer age at cutoff (T) minus the time from first to last calibration purchase (recency). The split is a relative descriptive grouping, not a validated churn definition, customer value tier, or treatment recommendation. It must not be presented as a causal or prospective risk label.
+Inactivity is calculated as customer age at cutoff (T) minus the time from first to last calibration purchase (recency). The median threshold is calculated once from all repeat buyers in the calibration population and then applied unchanged to held-out customers. The split is a relative descriptive grouping, not a validated churn definition, customer value tier, or treatment recommendation. It must not be presented as a causal or prospective risk label.
 
 The dashboard reports each group's size, observed holdout repeat rate, mean predicted spend and mean actual holdout spend. This helps a stakeholder see how customer histories relate to subsequent outcomes in this historical sample.
 
