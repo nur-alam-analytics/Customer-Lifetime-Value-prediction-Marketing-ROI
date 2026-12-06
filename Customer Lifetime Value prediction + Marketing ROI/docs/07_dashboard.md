@@ -1,63 +1,53 @@
 # 07 — The Client-Facing Dashboard
 
-**Concepts used here:** none new — this is about PRESENTATION of results
-already computed, not new analysis.
+**Concepts used here:** presenting model comparisons, uncertainty and business limits in plain language.
 **Source file:** `src/dashboard.py`
 
-## The Single Biggest Design Difference From an Engineering Portfolio Piece
+## The Dashboard's Purpose
 
-A recruiter reads code. A client opens a dashboard, drags a slider, and
-reads the answer to their own question in plain English. This is the
-actual deliverable in a consulting engagement — the analysis behind it
-matters, but it's not what closes the deal.
+A client should be able to understand the business question and the evidence without reading Python code. The dashboard therefore starts with the customer-level holdout, lets a visitor compare different review-capacity assumptions, and explains what the results can and cannot establish.
 
-## Every Number Traces Back to a Real, Saved Result
+It is an interactive presentation of the saved benchmark, not a live customer scoring tool and not a campaign ROI calculator.
+
+## Every Number Traces Back to a Saved Result
 
 ```python
 @st.cache_data
 def load_results():
     with open("results/training_summary.json") as f:
         summary = json.load(f)
+    leaderboard_20 = pd.read_csv("results/leaderboard_top20.csv")
     ...
 ```
 
-The dashboard doesn't recompute anything or fabricate illustrative
-numbers for presentation — it reads the exact same
-`results/training_summary.json` and `results/leaderboard_top*.csv` files
-produced by `python -m src.train`, the same pipeline covered in every
-other doc in this folder. If you re-run training with different
-parameters, the dashboard reflects the new results automatically.
+The dashboard reads the outputs produced by `python -m src.train`. It does not create illustrative benchmark metrics for presentation. Re-run the training pipeline to regenerate the result files before launching the dashboard.
 
-## The Interactive ROI Calculator
+## Compare Review-Capacity Assumptions
 
-```python
-annual_budget = budget_col.number_input("Annual marketing/retention budget ($)", ...)
-top_pct = pct_col.select_slider("Target the top X% of customers by predicted value", ...)
-```
+The selector compares the historical revenue captured by the top 10%, 20% or 30% of customers ranked by each model's predicted holdout spend.
 
-Letting a client plug in THEIR OWN budget number, instead of showing a
-single fixed example, is what turns "here's what we found" into "here's
-what this means for YOU" — the difference between a report and a pitch.
+This is a descriptive ranking exercise. The dashboard labels the highest observed capture in the selected comparison, but does not treat that model as a statistically proven or commercially superior winner. The model rankings can change with the selected threshold, and small differences should not be oversold.
 
-## Showing Uncertainty, Not Just a Ranking
+## Show Uncertainty Carefully
 
-```python
-fig2.add_trace(go.Bar(
-    y=lb_sorted["model"], x=lb_sorted[capture_col], orientation="h",
-    error_x=dict(type="data", ...),
-))
-```
+The comparison chart displays customer-bootstrap 95% intervals for each model's revenue-capture share.
 
-Most vendor demos show a bar chart with no error bars — implying more
-certainty than the underlying analysis actually supports. This dashboard
-deliberately shows confidence intervals on every model's bar, and calls
-out directly in the UI copy that overlapping intervals mean two models
-should be treated as tied. This is a genuine differentiator: it signals
-"we're not going to oversell you a marginal difference as a clear winner."
+These are intervals for individual model estimates, not paired confidence intervals for differences between models. Their overlap or non-overlap is not, by itself, a formal test that two models are equivalent or different.
+
+## Keep the Business Boundary Visible
+
+Historical revenue capture is not incremental revenue, profit, marketing ROI or money saved. The benchmark does not observe campaign assignment, contact costs, contribution margin or a control-group outcome.
+
+A commercial return estimate would require a defined intervention, relevant costs and margins, and incremental outcomes measured in a controlled experiment. The dashboard states this limitation directly beside the comparison.
+
+## Dataset and Generalization
+
+The underlying CDNOW transactions cover 1997–1998. Results describe this historical dataset and its calibration/holdout design. They do not establish performance on a modern Shopify store or any prospective client population. A current engagement would require validation on that business's own dated transaction data.
 
 ## Try It Yourself
 
 ```bash
+python -m src.train
 streamlit run src/dashboard.py
 # opens at http://localhost:8501
 ```
