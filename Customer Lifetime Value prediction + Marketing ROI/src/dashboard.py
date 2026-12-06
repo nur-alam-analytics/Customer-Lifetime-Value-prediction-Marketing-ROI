@@ -12,17 +12,20 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+RESULTS_DIR = PROJECT_DIR / "results"
+
 st.set_page_config(page_title="Customer LTV Benchmark", layout="wide", page_icon="📈")
 
 
 @st.cache_data
 def load_results():
-    with open("results/training_summary.json") as f:
+    with open(RESULTS_DIR / "training_summary.json") as f:
         summary = json.load(f)
-    leaderboard_20 = pd.read_csv("results/leaderboard_top20.csv")
-    leaderboard_10 = pd.read_csv("results/leaderboard_top10.csv")
-    leaderboard_30 = pd.read_csv("results/leaderboard_top30.csv")
-    customer_path = Path("results/customer_level_holdout_predictions.csv")
+    leaderboard_20 = pd.read_csv(RESULTS_DIR / "leaderboard_top20.csv")
+    leaderboard_10 = pd.read_csv(RESULTS_DIR / "leaderboard_top10.csv")
+    leaderboard_30 = pd.read_csv(RESULTS_DIR / "leaderboard_top30.csv")
+    customer_path = RESULTS_DIR / "customer_level_holdout_predictions.csv"
     customers = pd.read_csv(customer_path) if customer_path.exists() else None
     return summary, {0.1: leaderboard_10, 0.2: leaderboard_20, 0.3: leaderboard_30}, customers
 
