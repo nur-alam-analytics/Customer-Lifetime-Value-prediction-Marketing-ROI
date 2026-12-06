@@ -123,6 +123,14 @@ def main():
         print(f"\n{winner_name} is not a serializable ML model (it's a probabilistic/heuristic "
               f"approach) -- see src/models.py to reproduce its predictions directly.")
 
+    repeat_customer_mask = rfm["frequency"] > 0
+    inactivity_days = (rfm["T"] - rfm["recency"]).clip(lower=0)
+    repeat_buyer_inactivity_median = (
+        float(inactivity_days.loc[repeat_customer_mask].median())
+        if repeat_customer_mask.any()
+        else 0.0
+    )
+
     summary = {
         "winner": winner_name,
         "runner_up": runner_up_name,
@@ -130,6 +138,7 @@ def main():
         "total_holdout_revenue": float(holdout_target.sum()),
         "n_customers": int(len(rfm)),
         "n_customers_returned": int((holdout_target > 0).sum()),
+        "repeat_buyer_inactivity_median_days": repeat_buyer_inactivity_median,
     }
     with open("results/training_summary.json", "w") as f:
         json.dump(summary, f, indent=2)
