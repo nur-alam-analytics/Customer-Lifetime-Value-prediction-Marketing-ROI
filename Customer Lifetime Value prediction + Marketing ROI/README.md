@@ -119,7 +119,9 @@ A credible financial return estimate would need a defined intervention,
 campaign and contact costs, contribution margin, a comparable control
 group, and incremental outcomes measured in a controlled experiment.
 The dashboard therefore reports the observed capture advantage in
-percentage points—not a dollar ROI estimate.
+percentage points—not a dollar ROI estimate. It also provides descriptive
+calibration-period customer groups and a predicted-versus-observed spend
+view by prediction decile, using only out-of-sample customer predictions.
 
 ## Architecture
 
@@ -148,13 +150,13 @@ customer-ltv-benchmark/
 │   ├── benchmark.py                # business metrics + bootstrap CIs
 │   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
-│   └── dashboard.py                # client-facing Streamlit app
+│   └── dashboard.py                # client-facing Streamlit app with segment and decile views
 ├── tests/                          # 37 tests: data validation, temporal
 │                                    # leakage prevention, statistical
 │                                    # logic (incl. a real bug's regression
 │                                    # test), model behavior
 ├── docs/                           # a tutorial doc per module
-├── results/                        # real, saved benchmark output
+├── results/                        # leaderboard CSVs, summary, out-of-sample customer predictions
 ├── .github/workflows/ci.yml
 ├── Dockerfile, docker-compose.yml
 └── requirements.txt
