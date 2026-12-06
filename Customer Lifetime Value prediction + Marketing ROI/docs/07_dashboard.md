@@ -1,32 +1,50 @@
 # 07 — The Client-Facing Dashboard
 
 **Concepts used here:** presenting model comparisons, uncertainty and business limits in plain language.
-**Source file:** `src/dashboard.py`
+**Source files:** src/dashboard.py and src/train.py
 
 ## The Dashboard's Purpose
 
-A client should be able to understand the business question and the evidence without reading Python code. The dashboard therefore starts with the customer-level holdout, lets a visitor compare different review-capacity assumptions, and explains what the results can and cannot establish.
+A client should be able to understand the business question and the evidence without reading Python code. The dashboard starts with the customer-level holdout, lets a visitor compare different review-capacity assumptions, and explains what the results can and cannot establish.
 
-It is an interactive presentation of the saved benchmark, not a live customer scoring tool and not a campaign ROI calculator.
+It is an interactive presentation of saved benchmark outputs, not a live customer scoring tool and not a campaign ROI calculator.
 
 ## Every Number Traces Back to a Saved Result
 
-```python
-@st.cache_data
-def load_results():
-    with open("results/training_summary.json") as f:
-        summary = json.load(f)
-    leaderboard_20 = pd.read_csv("results/leaderboard_top20.csv")
-    ...
-```
+The training pipeline saves the summary and three targeting leaderboards:
 
-The dashboard reads the outputs produced by `python -m src.train`. It does not create illustrative benchmark metrics for presentation. Re-run the training pipeline to regenerate the result files before launching the dashboard.
+- results/training_summary.json
+- results/leaderboard_top10.csv
+- results/leaderboard_top20.csv
+- results/leaderboard_top30.csv
+
+It also saves results/customer_level_holdout_predictions.csv. This file contains calibration-period RFM features, actual holdout spend and each model's predictions for the customer-level test cohort only. Those predictions are out of sample: the benchmark models were not fitted on these customers.
+
+The dashboard reads these generated files. It does not invent example metrics for presentation. Run python -m src.train again after changing the data or pipeline.
 
 ## Compare Review-Capacity Assumptions
 
 The selector compares the historical revenue captured by the top 10%, 20% or 30% of customers ranked by each model's predicted holdout spend.
 
 This is a descriptive ranking exercise. The dashboard labels the highest observed capture in the selected comparison, but does not treat that model as a statistically proven or commercially superior winner. The model rankings can change with the selected threshold, and small differences should not be oversold.
+
+## Customer Segment View
+
+The customer-level test cohort is grouped using only information available at the calibration cutoff:
+
+1. One-time / no repeat purchase: zero repeat purchases in the calibration period.
+2. More recently active repeat buyer: at least one repeat purchase, with inactivity at or below the median among repeat buyers in the test cohort.
+3. Longer-inactive repeat buyer: at least one repeat purchase, with inactivity above that median.
+
+Inactivity is calculated as customer age at cutoff (T) minus the time from first to last calibration purchase (recency). The split is a relative descriptive grouping, not a validated churn definition, customer value tier, or treatment recommendation. It must not be presented as a causal or prospective risk label.
+
+The dashboard reports each group's size, observed holdout repeat rate, mean predicted spend and mean actual holdout spend. This helps a stakeholder see how customer histories relate to subsequent outcomes in this historical sample.
+
+## Predicted vs. Observed Spend by Decile
+
+Customers are sorted into up to ten groups using the selected model's out-of-sample predicted spend. For each group, the dashboard plots mean predicted spend against mean observed holdout spend for the same customers.
+
+This is a descriptive calibration diagnostic. It can reveal whether predicted values systematically overstate or understate observed spend across the ranking. It does not establish that the model will be calibrated on a different retailer or a future period.
 
 ## Show Uncertainty Carefully
 
