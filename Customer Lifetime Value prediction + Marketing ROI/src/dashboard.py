@@ -27,7 +27,7 @@ def load_results():
 def main():
     summary, leaderboards = load_results()
 
-    st.title("📈 Customer Lifetime Value Benchmark")
+    st.title("Customer Lifetime Value Benchmark")
     st.caption(
         "Which model best ranks customers by future spend? "
         "Compared on a historical, customer-level holdout—not a live campaign experiment."
@@ -35,10 +35,13 @@ def main():
 
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Customers Analyzed", f"{summary['n_customers']:,}")
-    col2.metric("Repeat Purchasers", f"{summary['n_customers_returned']:,}",
-                f"{summary['n_customers_returned']/summary['n_customers']*100:.1f}% of customers")
+    col2.metric(
+        "Repeat Purchasers",
+        f"{summary['n_customers_returned']:,}",
+        f"{summary['n_customers_returned']/summary['n_customers']*100:.1f}% of customers",
+    )
     col3.metric("Revenue in Holdout Window", f"${summary['total_holdout_revenue']:,.0f}")
-    col4.metric("Highest Capture Model", summary["winner"])
+    col4.metric("Highest Observed Capture", summary["winner"])
 
     st.divider()
 
@@ -50,8 +53,9 @@ def main():
     )
     top_pct = st.select_slider(
         "Share of customers selected by predicted value",
-        options=[0.1, 0.2, 0.3], value=0.2,
-        format_func=lambda x: f"{int(x*100)}%"
+        options=[0.1, 0.2, 0.3],
+        value=0.2,
+        format_func=lambda x: f"{int(x*100)}%",
     )
 
     lb = leaderboards[top_pct].copy()
@@ -62,17 +66,25 @@ def main():
     lb_display = lb.sort_values("capture_advantage_pp", ascending=False)
     best_row = lb_display.iloc[0]
 
-    st.success(
-        f"**{best_row['model']}** ranked a top {int(top_pct*100)}% customer group "
-        f"that accounted for **{best_row[capture_col]*100:.1f}%** of holdout revenue. "
-        f"That is **{best_row['capture_advantage_pp']:.1f} percentage points** above "
-        f"the {int(top_pct*100)}% random-selection reference."
+    st.info(
+        f"**Highest observed capture in this benchmark: {best_row['model']}.** "
+        f"Its top {int(top_pct*100)}% ranked customer group accounted for "
+        f"**{best_row[capture_col]*100:.1f}%** of historical holdout revenue, "
+        f"**{best_row['capture_advantage_pp']:.1f} percentage points** above the "
+        f"{int(top_pct*100)}% random-selection reference. This is a descriptive "
+        "holdout comparison, not proof that this model is statistically or "
+        "commercially superior to the alternatives."
     )
 
     fig = px.bar(
-        lb_display, x="model", y="capture_advantage_pp",
+        lb_display,
+        x="model",
+        y="capture_advantage_pp",
         title=f"Observed Holdout Revenue-Capture Advantage (Top {int(top_pct*100)}%)",
-        labels={"capture_advantage_pp": "Percentage points above random reference", "model": "Model"},
+        labels={
+            "capture_advantage_pp": "Percentage points above random reference",
+            "model": "Model",
+        },
     )
     st.plotly_chart(fig, use_container_width=True)
 
@@ -88,25 +100,38 @@ def main():
     st.subheader("Model Comparison Detail")
     fig2 = go.Figure()
     lb_sorted = lb.sort_values(capture_col, ascending=True)
-    fig2.add_trace(go.Bar(
-        y=lb_sorted["model"], x=lb_sorted[capture_col], orientation="h",
-        error_x=dict(
-            type="data", symmetric=False,
-            array=lb_sorted[ci_high_col] - lb_sorted[capture_col],
-            arrayminus=lb_sorted[capture_col] - lb_sorted[ci_low_col],
-        ),
-    ))
-    fig2.add_vline(x=top_pct, line_dash="dash", annotation_text="Random-selection reference")
+    fig2.add_trace(
+        go.Bar(
+            y=lb_sorted["model"],
+            x=lb_sorted[capture_col],
+            orientation="h",
+            error_x=dict(
+                type="data",
+                symmetric=False,
+                array=lb_sorted[ci_high_col] - lb_sorted[capture_col],
+                arrayminus=lb_sorted[capture_col] - lb_sorted[ci_low_col],
+            ),
+        )
+    )
+    fig2.add_vline(
+        x=top_pct,
+        line_dash="dash",
+        annotation_text="Random-selection reference",
+    )
     fig2.update_layout(
-        title=f"Share of Holdout Revenue from Top {int(top_pct*100)}% (Customer Bootstrap 95% CI)",
-        xaxis_title="Fraction of total holdout revenue", height=350,
+        title=(
+            f"Share of Holdout Revenue from Top {int(top_pct*100)}% "
+            "(Customer Bootstrap 95% CI)"
+        ),
+        xaxis_title="Fraction of total holdout revenue",
+        height=350,
     )
     st.plotly_chart(fig2, use_container_width=True)
 
     st.info(
         "Intervals shown are customer-bootstrap intervals for each model's capture share. "
-        "Overlap is not a formal paired model-comparison test and should not be used alone "
-        "to declare models equivalent or different."
+        "They are not paired intervals for differences between models. Overlap or "
+        "non-overlap should not be used alone to declare models equivalent or different."
     )
     st.caption(
         "Dataset: CDNOW historical transactions (1997–1998). The holdout results describe "
