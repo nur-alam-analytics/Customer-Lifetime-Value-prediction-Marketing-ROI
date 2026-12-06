@@ -5,6 +5,7 @@ incremental marketing ROI or causal campaign outcomes.
 """
 
 import json
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -21,11 +22,13 @@ def load_results():
     leaderboard_20 = pd.read_csv("results/leaderboard_top20.csv")
     leaderboard_10 = pd.read_csv("results/leaderboard_top10.csv")
     leaderboard_30 = pd.read_csv("results/leaderboard_top30.csv")
-    return summary, {0.1: leaderboard_10, 0.2: leaderboard_20, 0.3: leaderboard_30}
+    customer_path = Path("results/customer_level_holdout_predictions.csv")
+    customers = pd.read_csv(customer_path) if customer_path.exists() else None
+    return summary, {0.1: leaderboard_10, 0.2: leaderboard_20, 0.3: leaderboard_30}, customers
 
 
 def main():
-    summary, leaderboards = load_results()
+    summary, leaderboards, customers = load_results()
 
     st.title("Customer Lifetime Value Benchmark")
     st.caption(
@@ -133,6 +136,130 @@ def main():
         "They are not paired intervals for differences between models. Overlap or "
         "non-overlap should not be used alone to declare models equivalent or different."
     )
+
+    st.divider()
+    st.subheader("Customer Segment View")
+    st.write(
+        "The held-out customers are grouped using purchase history available at the "
+        "calibration cutoff. Repeat buyers are split at the median inactivity period. "
+        "These are descriptive review groups, not proven churn labels or campaign audiences."
+    )
+
+    if customers is None:
+        st.info(
+            "Customer-level results are not present yet. Run python -m src.train "
+            "to generate the out-of-sample customer file and refresh this dashboard."
+        )
+    else:
+        required = {
+            "frequency", "recency", "T", "actual_holdout_spend",
+            f"predicted_{best_row['model']}",
+        }
+        missing = required.difference(customers.columns)
+        if missing:
+            st.warning(
+                "The customer-level results file is missing required fields: "
+                + ", ".join(sorted(missing))
+                + ". Re-run the training pipeline to regenerate it."
+            )
+        else:
+            view = customers.copy()
+            view["inactive_days_at_cutoff"] = (view["T"] - view["recency"]).clip(lower=0)
+            repeat_mask = view["frequency"] > 0
+            if repeat_mask.any():
+                inactivity_median = view.loc[repeat_mask, "inactive_days_at_cutoff"].median()
+            else:
+                inactivity_median = 0
+
+            view["segment"] = "One-time / no repeat purchase"
+            view.loc[
+                repeat_mask & (view["inactive_days_at_cutoff"] <= inactivity_median),
+                "segment",
+            ] = "More recently active repeat buyer"
+            view.loc[
+                repeat_mask & (view["inactive_days_at_cutoff"] > inactivity_median),
+                "segment",
+            ] = "Longer-inactive repeat buyer"
+
+            prediction_col = f"predicted_{best_row['model']}"
+            segment_summary = (
+                view.groupby("segment", observed=True)
+                .agg(
+                    customers=("actual_holdout_spend", "size"),
+                    repeat_rate=("actual_holdout_spend", lambda x: (x > 0).mean()),
+                    mean_predicted_spend=(prediction_col, "mean"),
+                    mean_observed_spend=("actual_holdout_spend", "mean"),
+                )
+                .reset_index()
+            )
+            segment_summary["repeat_rate"] = segment_summary["repeat_rate"] * 100
+            st.caption(
+                f"Repeat-buyer split: median inactivity of {inactivity_median:.0f} days "
+                "within the held-out repeat-buyer cohort."
+            )
+            st.dataframe(
+                segment_summary.rename(
+                    columns={
+                        "segment": "Calibration-period segment",
+                        "customers": "Customers",
+                        "repeat_rate": "Holdout repeat rate (%)",
+                        "mean_predicted_spend": "Mean predicted holdout spend ($)",
+                        "mean_observed_spend": "Mean observed holdout spend ($)",
+                    }
+                ).round(2),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+            st.subheader("Predicted vs. Observed Spend by Prediction Decile")
+            view["prediction_decile"] = pd.qcut(
+                view[prediction_col].rank(method="first"),
+                q=10,
+                labels=False,
+                duplicates="drop",
+            ) + 1
+            decile_summary = (
+                view.groupby("prediction_decile", observed=True)
+                .agg(
+                    mean_predicted=(prediction_col, "mean"),
+                    mean_observed=("actual_holdout_spend", "mean"),
+                    customers=("actual_holdout_spend", "size"),
+                )
+                .reset_index()
+            )
+            decile_long = decile_summary.melt(
+                id_vars=["prediction_decile", "customers"],
+                value_vars=["mean_predicted", "mean_observed"],
+                var_name="measure",
+                value_name="mean_spend",
+            )
+            decile_long["measure"] = decile_long["measure"].map(
+                {
+                    "mean_predicted": "Mean predicted spend",
+                    "mean_observed": "Mean observed spend",
+                }
+            )
+            fig3 = px.line(
+                decile_long,
+                x="prediction_decile",
+                y="mean_spend",
+                color="measure",
+                markers=True,
+                hover_data=["customers"],
+                title="Mean predicted and observed holdout spend by customer decile",
+                labels={
+                    "prediction_decile": "Predicted-value decile (1 = lowest)",
+                    "mean_spend": "Mean holdout spend ($)",
+                    "measure": "Measure",
+                },
+            )
+            st.plotly_chart(fig3, use_container_width=True)
+            st.caption(
+                "Deciles are formed from the selected model's out-of-sample predictions. "
+                "Observed spend is shown for the same held-out customers. Differences "
+                "describe calibration in this historical sample, not future performance."
+            )
+
     st.caption(
         "Dataset: CDNOW historical transactions (1997–1998). The holdout results describe "
         "this dataset and period; they do not establish performance on a current business."
