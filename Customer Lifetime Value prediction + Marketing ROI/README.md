@@ -6,7 +6,7 @@ how much is knowing that actually worth?**
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-37%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-35%20passing-brightgreen)
 ![Dashboard](https://img.shields.io/badge/dashboard-Streamlit-red)
 
 ## The Business Problem
@@ -30,7 +30,7 @@ methodology used in published customer lifetime value research (not just
 an arbitrary train/test split), and delivered as an interactive dashboard
 a non-technical stakeholder can use directly — not just a report.
 
-**[📊 Try the interactive dashboard →](#how-to-run)**
+**[📊 Interactive dashboard deployment instructions](#public-demo-streamlit-community-cloud)**
 
 ## The Data
 
@@ -151,7 +151,7 @@ customer-ltv-benchmark/
 │   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
 │   └── dashboard.py                # client-facing Streamlit app with segment and decile views
-├── tests/                          # 37 tests: data validation, temporal
+├── tests/                          # 35 tests: data validation, temporal
 │                                    # leakage prevention, statistical
 │                                    # logic (incl. a real bug's regression
 │                                    # test), model behavior
@@ -171,11 +171,25 @@ python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
 python -m src.train                  # runs the full benchmark, saves results/
-pytest tests/ -v                      # 37 tests
+pytest tests/ -v                      # 35 tests
 
 streamlit run src/dashboard.py        # the client-facing deliverable
 # opens at http://localhost:8501
 ```
+
+### Public Demo (Streamlit Community Cloud)
+
+The app is configured to read its result files relative to the project folder, so it can run when the repository is deployed from its nested project directory.
+
+To publish a public interactive demo:
+
+1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with the GitHub account that can access this repository.
+2. Select **Create app** and choose repository `nur-alam-analytics/Customer-Lifetime-Value-prediction-Marketing-ROI`.
+3. Select branch `main`.
+4. Set **Main file path** to `Customer Lifetime Value prediction + Marketing ROI/src/dashboard.py`.
+5. In **Advanced settings**, select Python **3.12**, then deploy.
+
+No API keys or secrets are required for this dashboard. The app reads the benchmark CSV and JSON files committed under `Customer Lifetime Value prediction + Marketing ROI/results/`.
 
 ### Docker
 
@@ -185,8 +199,7 @@ docker compose up --build
 # MLflow UI:  http://localhost:5000
 ```
 
-(Run `python -m src.train` locally first — the dashboard reads its
-results, which are gitignored regenerated artifacts.)
+(The dashboard reads the committed benchmark outputs in `results/`. To regenerate them locally, run `python -m src.train` first.)
 
 ## Tutorial Docs
 
