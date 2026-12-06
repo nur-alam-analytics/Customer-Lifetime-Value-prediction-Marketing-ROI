@@ -1,7 +1,11 @@
-# Customer Lifetime Value Benchmark
+# Customer Value Benchmark — 39-Week Holdout Spend
 
-**Which customers are actually worth investing marketing budget in — and
-how much is knowing that actually worth?**
+**Which customers are most likely to generate future revenue over a defined
+39-week horizon, and how well can different models rank them?**
+
+This is a fixed-horizon customer-value prediction case study using a historical
+CDNOW dataset. It is not a full lifetime-value forecast over an indefinite
+customer relationship, and its targeting metrics are not causal marketing ROI.
 
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
@@ -20,7 +24,7 @@ what turns a marketing budget from a blunt instrument into a scalpel.
 
 This project answers three questions a real business would actually ask:
 
-1. **Can we predict which customers will come back and how much they'll spend?**
+1. **Can we predict which customers will return and how much they'll spend over the next 39 weeks?**
 2. **Do we need expensive, complex machine learning to do it — or would a
    simple spreadsheet formula get us most of the value?**
 3. **How much historical holdout revenue is concentrated among the customers each model ranks highest?**
@@ -60,8 +64,12 @@ Three fundamentally different approaches were compared: a **naive
 heuristic** (what a spreadsheet would compute), **BG/NBD + Gamma-Gamma**
 (the industry-standard probabilistic model used in real CLV consulting
 work), and **supervised ML regression** (Linear/Random Forest/XGBoost).
-Every model was evaluated on the exact same held-out customers it never
-trained on.
+Every model was evaluated on the same customer-level holdout cohort, which
+was not used to fit its parameters. However, this single holdout is also used
+to compare and rank five model approaches. The reported top-ranked model's
+performance is therefore subject to model-selection optimism; an additional
+untouched test period or nested evaluation would be needed for an unbiased
+final estimate after model selection.
 
 ### Revenue Captured by Targeting the Top 20% of Customers
 
