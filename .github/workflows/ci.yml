@@ -42,5 +42,7 @@ jobs:
             Customer Lifetime Value prediction + Marketing ROI/results/temporal_backtest_metrics.csv
             Customer Lifetime Value prediction + Marketing ROI/results/temporal_backtest_predictions.csv
             Customer Lifetime Value prediction + Marketing ROI/results/temporal_backtest_summary.json
+            Customer Lifetime Value prediction + Marketing ROI/results/temporal_backtest_comparisons.csv
+            Customer Lifetime Value prediction + Marketing ROI/results/temporal_frequency_segments.csv
           if-no-files-found: error
           retention-days: 30
