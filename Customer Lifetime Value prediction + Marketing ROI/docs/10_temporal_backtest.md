@@ -54,6 +54,49 @@ training rows. This is a reasonable first customer-period design, but a
 sensitivity analysis using snapshot-balanced or customer-balanced weights
 would be a useful follow-up.
 
+## Results from the 1998-04-01 to 1998-06-30 Test
+
+The final temporal test contains 23,570 customers. 3,317 returned during
+the 91-day window (14.07%), generating $213,330.48 in observed spend.
+
+| Model | MAE | Spearman ρ | Top-20% revenue capture | Customer-bootstrap 95% CI |
+| --- | ---: | ---: | ---: | ---: |
+| BG/NBD + Gamma-Gamma | **$10.96** | 0.390 | **76.55%** | 74.58–78.39% |
+| XGBoost | $12.71 | 0.391 | 76.45% | 74.61–78.31% |
+| Naive heuristic | $13.21 | **0.420** | 75.72% | 73.80–77.61% |
+| Random Forest | $14.86 | 0.385 | 74.55% | 72.50–76.47% |
+| Linear Regression | $13.05 | 0.381 | 72.50% | 70.52–74.69% |
+
+BG/NBD + Gamma-Gamma has the lowest MAE and the highest top-20% capture.
+The simple heuristic has the strongest Spearman correlation. These rankings
+illustrate why model choice should follow the decision metric. Individual
+confidence intervals overlap, so they are not enough to claim that the
+small BG/NBD lead over XGBoost is statistically clear; use the paired
+bootstrap comparison output for that question.
+
+### Return behaviour by prior repeat frequency
+
+| Calibration frequency | Customers | Share of test base | Holdout return rate (95% Wilson CI) | Share of holdout revenue |
+| --- | ---: | ---: | ---: | ---: |
+| 0 repeat purchases | 12,275 | 52.1% | 3.0% (2.7–3.3%) | 6.5% |
+| 1 repeat purchase | 4,258 | 18.1% | 11.2% (10.2–12.1%) | 9.4% |
+| 2–4 repeat purchases | 4,534 | 19.2% | 24.0% (22.8–25.3%) | 24.6% |
+| 5+ repeat purchases | 2,503 | 10.6% | 55.4% (53.4–57.3%) | 59.5% |
+
+Customers with five or more prior repeat purchases are 10.6% of the test
+population but account for 59.5% of observed holdout spend. The group is
+commercially important, but the result does not imply that every frequent
+buyer needs a discount or retention incentive.
+
+The return rate also declines across the four training windows: 22.8%,
+18.0%, 17.8% and 16.3%, before reaching 14.1% in the final test. This
+shows that the final evaluation takes place against a less active customer
+base. The dataset does not establish why activity declined.
+
+The 91-day results must not be compared directly with the original
+39-week benchmark as if they were the same task: the prediction horizons
+and calendar periods differ.
+
 ## Metrics
 
 For each model, the script reports:
