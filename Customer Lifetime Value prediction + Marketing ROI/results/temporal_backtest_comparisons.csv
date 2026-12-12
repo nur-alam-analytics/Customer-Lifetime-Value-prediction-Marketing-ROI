@@ -1,0 +1,5 @@
+reference_model,comparison_model,top_pct,capture_difference_pp,ci95_low_pp,ci95_high_pp,ci_excludes_zero
+BG/NBD+GammaGamma,NaiveHeuristic,0.2,0.8299001624146762,-0.06316568406075498,1.8543546331403884,False
+BG/NBD+GammaGamma,LinearRegression,0.2,4.051685441292774,2.7666432998086905,5.321489908295249,True
+BG/NBD+GammaGamma,RandomForest,0.2,1.9992173645322464,1.0863765774233476,2.9938845031787817,True
+BG/NBD+GammaGamma,XGBoost,0.2,0.10361857339842295,-0.9775756236264542,1.315601897571,False
