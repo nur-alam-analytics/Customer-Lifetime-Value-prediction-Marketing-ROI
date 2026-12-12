@@ -143,9 +143,12 @@ flowchart TD
     E --> G[train.py<br/>orchestration + MLflow]
     G --> H[results/*.json, *.csv, best_model.pkl]
     H --> K[segment_diagnostics.py<br/>frequency, decile, capacity, audience overlap]
-    K --> L[reproducible diagnostic CSV and JSON outputs]
+    K --> L[reproducible segment diagnostic outputs]
+    G --> M[temporal_backtest.py<br/>four earlier snapshots, later 91-day test]
+    M --> N[temporal metrics, predictions and summary]
     H --> I[dashboard.py<br/>Streamlit, client-facing]
     L --> I
+    N --> I
     H --> J[MLflow UI<br/>experiment history]
 ```
 
@@ -163,7 +166,7 @@ customer-ltv-benchmark/
 │   ├── temporal_backtest.py        # forward-chaining 91-day temporal validation
 │   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
-│   └── dashboard.py                # client-facing Streamlit app with segment and decile views
+│   └── dashboard.py                # client-facing Streamlit app with segment, decile and temporal views
 ├── tests/                          # 50 tests: data validation, temporal
 │                                    # leakage prevention, statistical
 │                                    # logic (incl. a real bug's regression
