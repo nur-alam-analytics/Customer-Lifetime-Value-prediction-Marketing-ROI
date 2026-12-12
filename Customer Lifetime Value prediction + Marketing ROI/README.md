@@ -131,6 +131,42 @@ percentage points—not a dollar ROI estimate. It also provides descriptive
 calibration-period customer groups and a predicted-versus-observed spend
 view by prediction decile, using only out-of-sample customer predictions.
 
+## A Separate Forward-Chaining Temporal Test
+
+The original 39-week holdout is retained as the primary historical model
+comparison. A second evaluation trains supervised models on four earlier
+customer snapshots and tests them on a later, untouched 91-day period:
+**1 April–30 June 1998**. This test contains 23,570 customers; 3,317 returned
+(14.1%), generating $213,330.48 in observed spend.
+
+| Model | MAE | Spearman ρ | Top-20% revenue capture | 95% customer-bootstrap CI |
+| --- | ---: | ---: | ---: | ---: |
+| BG/NBD + Gamma-Gamma | **$10.96** | 0.390 | **76.55%** | 74.58–78.39% |
+| XGBoost | $12.71 | 0.391 | 76.45% | 74.61–78.31% |
+| Naive heuristic | $13.21 | **0.420** | 75.72% | 73.80–77.61% |
+| Random Forest | $14.86 | 0.385 | 74.55% | 72.50–76.47% |
+| Linear Regression | $13.05 | 0.381 | 72.50% | 70.52–74.69% |
+
+A paired customer bootstrap shows that BG/NBD's top-20% capture lead over
+XGBoost is only **0.10 percentage points** (95% interval: −0.98 to +1.32 pp);
+its lead over the naive heuristic is **0.83 pp** (−0.06 to +1.85 pp).
+Neither interval excludes zero. This is more informative than simply
+comparing the models' individual confidence intervals.
+
+The final-period segment analysis adds another business insight: customers
+with five or more repeat purchases represented **10.6%** of the test base
+but generated **59.5%** of holdout revenue. Meanwhile, the observed return
+rate declined across the four training windows from 22.8% to 16.3%, then
+reached 14.1% in the final test. This is evidence of changing customer
+activity in this historical dataset; it does not establish the cause.
+
+The 91-day results answer a different question from the original 39-week
+holdout and should not be compared as if the horizons were identical.
+The final test is one historical calendar period, not a modern Shopify
+benchmark or a causal campaign experiment. See
+[docs/10_temporal_backtest.md](docs/10_temporal_backtest.md) for the
+evaluation design, paired comparisons and segment diagnostics.
+
 ## Architecture
 
 ```mermaid
