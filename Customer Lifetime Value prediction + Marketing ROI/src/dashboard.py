@@ -268,6 +268,111 @@ def main():
                 "describe calibration in this historical sample, not future performance."
             )
 
+    # Additional reproducible diagnostics generated from the saved out-of-sample
+    # customer predictions by running the segment_diagnostics module.
+    segment_path = RESULTS_DIR / "frequency_segment_diagnostics.csv"
+    capacity_path = RESULTS_DIR / "xgboost_capacity_curve.csv"
+    overlap_path = RESULTS_DIR / "top20_audience_overlap.json"
+
+    if segment_path.exists() and capacity_path.exists() and overlap_path.exists():
+        st.divider()
+        st.subheader("Repeat-Frequency Diagnostics")
+        st.write(
+            "These groups are based only on repeat purchases observed before the "
+            "calibration cutoff. The return rates and revenue shares are measured "
+            "in the later held-out test sample."
+        )
+        frequency = pd.read_csv(segment_path)
+        frequency["return_rate_pct"] = frequency["holdout_return_rate"] * 100
+        frequency["ci_low_pct"] = frequency["return_rate_ci95_low"] * 100
+        frequency["ci_high_pct"] = frequency["return_rate_ci95_high"] * 100
+        fig4 = px.bar(
+            frequency,
+            x="calibration_frequency_segment",
+            y="return_rate_pct",
+            error_y=frequency["ci_high_pct"] - frequency["return_rate_pct"],
+            error_y_minus=frequency["return_rate_pct"] - frequency["ci_low_pct"],
+            title="Holdout return rate by calibration-period repeat frequency",
+            labels={
+                "calibration_frequency_segment": "Prior repeat purchases",
+                "return_rate_pct": "Customers who returned (%)",
+            },
+        )
+        st.plotly_chart(fig4, use_container_width=True)
+        fig5 = px.bar(
+            frequency,
+            x="calibration_frequency_segment",
+            y="holdout_revenue_share",
+            title="Share of holdout revenue by prior repeat frequency",
+            labels={
+                "calibration_frequency_segment": "Prior repeat purchases",
+                "holdout_revenue_share": "Share of holdout revenue",
+            },
+        )
+        fig5.update_yaxes(tickformat=".0%")
+        st.plotly_chart(fig5, use_container_width=True)
+
+        bias_view = frequency[
+            [
+                "calibration_frequency_segment",
+                "customers",
+                "actual_holdout_revenue",
+                "xgboost_predicted_total",
+                "xgboost_bias_pct_of_actual",
+            ]
+        ].copy()
+        bias_view["xgboost_bias_pct_of_actual"] *= 100
+        st.caption(
+            "Segment-level aggregate calibration: positive bias means predicted "
+            "spend exceeded observed spend; negative bias means it fell short."
+        )
+        st.dataframe(
+            bias_view.rename(
+                columns={
+                    "calibration_frequency_segment": "Calibration segment",
+                    "customers": "Customers",
+                    "actual_holdout_revenue": "Observed holdout spend ($)",
+                    "xgboost_predicted_total": "XGBoost predicted spend ($)",
+                    "xgboost_bias_pct_of_actual": "Aggregate bias (%)",
+                }
+            ).round(2),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        st.subheader("Targeting Capacity")
+        capacity = pd.read_csv(capacity_path)
+        fig6 = px.line(
+            capacity,
+            x="targeted_customer_share",
+            y="holdout_revenue_capture_rate",
+            markers=True,
+            title="Observed holdout revenue captured as the selected audience expands",
+            labels={
+                "targeted_customer_share": "Share of customers selected",
+                "holdout_revenue_capture_rate": "Share of holdout revenue captured",
+            },
+        )
+        fig6.update_xaxes(tickformat=".0%")
+        fig6.update_yaxes(tickformat=".0%")
+        st.plotly_chart(fig6, use_container_width=True)
+
+        with open(overlap_path) as f:
+            overlap = json.load(f)
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Top-20 audience overlap", f"{overlap['share_of_each_audience_shared']*100:.1f}%")
+        m2.metric("Shared customers", f"{overlap['shared_customers']:,}")
+        m3.metric("Different selections per method", f"{overlap['customers_selected_by_only_one_method']:,}")
+        st.caption(
+            "Audience overlap compares XGBoost with the simple heuristic. It is "
+            "descriptive and does not show which substitutions would create incremental lift."
+        )
+    else:
+        st.info(
+            "Additional segment and capacity diagnostics are available after running "
+            "the segment_diagnostics module from the project root."
+        )
+
     st.caption(
         "Dataset: CDNOW historical transactions (1997–1998). The holdout results describe "
         "this dataset and period; they do not establish performance on a current business."
