@@ -1,0 +1,81 @@
+# 10 — Forward-Chaining Temporal Backtest
+
+## Why add another validation layer?
+
+The original benchmark uses one 39-week future holdout and randomly separates
+customers into model-training and test groups. That is a valid customer-level
+holdout comparison, but all five model approaches are compared on the same
+calendar period. Selecting the strongest result on that one period can make
+the reported winner look better than it may perform in a later period.
+
+This module adds a different question:
+
+**Can models trained using earlier customer snapshots rank spend in a later,
+untouched calendar period?**
+
+## Evaluation design
+
+The backtest uses a fixed 91-day prediction horizon. Each training example is
+a customer snapshot built only from transactions available on its cutoff date.
+Its label is that customer's spend during the following 91 days.
+
+| Snapshot cutoff | Target window (exclusive start, inclusive end) | Use |
+| --- | --- | --- |
+| 1997-03-31 | 1997-04-01 to 1997-06-30 | Training |
+| 1997-06-30 | 1997-07-01 to 1997-09-29 | Training |
+| 1997-09-29 | 1997-09-30 to 1997-12-29 | Training |
+| 1997-12-29 | 1997-12-30 to 1998-03-30 | Training |
+| 1998-03-31 | 1998-04-01 to 1998-06-30 | Final temporal test |
+
+All four training target windows end before the final test cutoff. A customer's
+earlier outcomes can legitimately become part of their later feature history:
+that information would be available to a business at the later scoring date.
+No final-test-period transaction or label is used to fit the supervised models.
+
+## Models
+
+- Naive heuristic: a fixed purchase-rate and average-order-value baseline.
+- BG/NBD + Gamma-Gamma: population parameters fitted only on transactions
+  available by the final test cutoff.
+- Linear Regression, Random Forest and XGBoost: fitted on the stacked earlier
+  customer-snapshot examples and their completed 91-day outcomes.
+
+The supervised models see repeated observations for some customers across
+training snapshots. Customer IDs are not used as model features. The final
+test contains one row per customer known by the test cutoff.
+
+## Metrics
+
+For each model, the script reports:
+
+- MAE and RMSE for fixed-horizon spend.
+- Spearman rank correlation between predicted and observed spend.
+- Top-10%, top-20% and top-30% observed holdout revenue capture.
+- Customer bootstrap 95% intervals for each revenue-capture estimate.
+
+These are historical predictive metrics. Revenue capture is not incremental
+campaign lift, profit, or ROI. The customer bootstrap intervals quantify
+sampling uncertainty within this final test cohort; they do not remove
+uncertainty from the limited number of calendar periods or establish
+generalisation to a modern merchant.
+
+## Run it
+
+From the project root:
+
+\`\`\`bash
+python -m src.temporal_backtest
+pytest tests/test_temporal_backtest.py -q
+\`\`\`
+
+Outputs:
+
+- \`results/temporal_backtest_metrics.csv\`
+- \`results/temporal_backtest_predictions.csv\`
+- \`results/temporal_backtest_summary.json\`
+
+The final test window ends in June 1998 because that is the end of the
+available CDNOW transaction history. This is a stronger temporal check than
+reusing the original 39-week holdout, but it is still a historical dataset
+with a limited number of periods—not a substitute for validation on recent
+Shopify merchant data.
