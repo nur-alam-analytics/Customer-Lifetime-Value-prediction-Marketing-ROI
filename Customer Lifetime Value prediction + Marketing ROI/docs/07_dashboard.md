@@ -100,7 +100,8 @@ When `temporal_backtest_metrics.csv` and
 `temporal_backtest_summary.json` are present, the dashboard adds a separate
 **Forward-Chaining Temporal Backtest** section. It reports the later-period
 model metrics and top-20% capture intervals, alongside the test dates and
-91-day horizon.
+91-day horizon. It also displays paired top-20% model differences and
+repeat-frequency segment return rates and revenue shares.
 
 This section is intentionally separate from the original 39-week holdout
 leaderboard. The two evaluations answer different questions and must not be
