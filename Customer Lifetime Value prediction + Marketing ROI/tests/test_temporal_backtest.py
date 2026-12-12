@@ -7,6 +7,8 @@ from src.temporal_backtest import (
     TRAIN_CUTOFFS,
     build_snapshot,
     build_training_panel,
+    frequency_segment_diagnostics,
+    wilson_interval,
 )
 
 
@@ -87,3 +89,24 @@ def test_snapshot_returns_aligned_customer_features_and_targets(transactions):
     )
     assert x.index.equals(y.index)
     assert (y >= 0).all()
+
+
+
+def test_wilson_interval_contains_observed_return_rate():
+    low, high = wilson_interval(7, 10)
+    assert 0 <= low < 0.7 < high <= 1
+
+
+def test_temporal_frequency_segments_partition_customers_and_revenue():
+    features = pd.DataFrame(
+        {"frequency": [0, 0, 1, 2, 5, 6]},
+        index=["a", "b", "c", "d", "e", "f"],
+    )
+    actuals = pd.Series(
+        [0.0, 10.0, 20.0, 30.0, 40.0, 50.0],
+        index=features.index,
+    )
+    result = frequency_segment_diagnostics(features, actuals)
+    assert result["customers"].sum() == len(features)
+    assert result["holdout_revenue_share"].sum() == pytest.approx(1.0)
+    assert result["holdout_return_rate"].between(0, 1).all()
