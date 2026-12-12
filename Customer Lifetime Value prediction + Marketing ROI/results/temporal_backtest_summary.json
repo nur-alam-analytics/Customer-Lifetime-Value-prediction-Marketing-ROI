@@ -1,0 +1,23 @@
+{
+  "evaluation_design": "forward-chaining customer-snapshot temporal backtest",
+  "horizon_days": 91,
+  "training_snapshots": [
+    {"cutoff_date":"1997-03-31","target_start_exclusive":"1997-03-31","target_end_inclusive":"1997-06-30","customers":23570,"returning_customers":5376,"target_revenue":359153.66},
+    {"cutoff_date":"1997-06-30","target_start_exclusive":"1997-06-30","target_end_inclusive":"1997-09-29","customers":23570,"returning_customers":4233,"target_revenue":290131.49},
+    {"cutoff_date":"1997-09-29","target_start_exclusive":"1997-09-29","target_end_inclusive":"1997-12-29","customers":23570,"returning_customers":4197,"target_revenue":299338.61},
+    {"cutoff_date":"1997-12-29","target_start_exclusive":"1997-12-29","target_end_inclusive":"1998-03-30","customers":23570,"returning_customers":3829,"target_revenue":264305.36}
+  ],
+  "training_rows": 94280,
+  "training_unique_customers": 23570,
+  "test_cutoff": "1998-03-31",
+  "test_end": "1998-06-30",
+  "test_customers": 23570,
+  "test_returning_customers": 3317,
+  "test_return_rate": 0.14072974119643614,
+  "test_revenue": 213330.48,
+  "metrics_file": "temporal_backtest_metrics.csv",
+  "predictions_file": "temporal_backtest_predictions.csv",
+  "comparisons_file": "temporal_backtest_comparisons.csv",
+  "frequency_segments_file": "temporal_frequency_segments.csv",
+  "interpretation": "Later-calendar-period test. Supervised models are trained on earlier customer snapshots and subsequent outcomes; BG/NBD is fit only on transactions available at the final test cutoff. Historical CDNOW evidence, not a modern merchant benchmark."
+}
