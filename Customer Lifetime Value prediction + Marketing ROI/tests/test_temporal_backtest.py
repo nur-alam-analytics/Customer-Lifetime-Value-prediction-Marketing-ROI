@@ -54,15 +54,15 @@ def test_snapshot_target_excludes_cutoff_day_and_includes_horizon_end(transactio
 
 
 def test_training_windows_end_before_final_test_cutoff(transactions):
-    cutoffs = ("1997-01-31", "1997-04-30", "1997-07-29")
+    cutoffs = ("1997-03-31", "1997-06-30", "1997-09-29")
     x, y, log = build_training_panel(
         transactions,
         cutoff_dates=cutoffs,
         horizon_days=30,
-        final_test_cutoff="1997-08-28",
+        final_test_cutoff="1997-10-29",
     )
     assert len(x) == len(y)
-    assert all(pd.Timestamp(row["target_end_inclusive"]) <= pd.Timestamp("1997-08-28")
+    assert all(pd.Timestamp(row["target_end_inclusive"]) <= pd.Timestamp("1997-10-29")
                for row in log)
 
 
