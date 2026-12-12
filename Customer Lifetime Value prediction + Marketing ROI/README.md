@@ -10,7 +10,7 @@ customer relationship, and its targeting metrics are not causal marketing ROI.
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-35%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-42%20tests-brightgreen)
 ![Dashboard](https://img.shields.io/badge/dashboard-Streamlit-red)
 
 ## The Business Problem
@@ -156,15 +156,16 @@ customer-ltv-benchmark/
 │   ├── rfm_features.py             # RFM engineering + temporal split
 │   ├── models.py                   # 3 modeling philosophies
 │   ├── benchmark.py                # business metrics + bootstrap CIs
+│   ├── segment_diagnostics.py      # repeat-frequency, decile and capacity diagnostics
 │   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
 │   └── dashboard.py                # client-facing Streamlit app with segment and decile views
-├── tests/                          # 35 tests: data validation, temporal
+├── tests/                          # 42 tests: data validation, temporal
 │                                    # leakage prevention, statistical
 │                                    # logic (incl. a real bug's regression
 │                                    # test), model behavior
-├── docs/                           # a tutorial doc per module
-├── results/                        # leaderboard CSVs, summary, out-of-sample customer predictions
+├── docs/                           # methodology and analysis guides, including segment diagnostics
+├── results/                        # leaderboard, holdout predictions and reproducible diagnostic outputs
 ├── .github/workflows/ci.yml
 ├── Dockerfile, docker-compose.yml
 └── requirements.txt
@@ -179,7 +180,8 @@ python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
 python -m src.train                  # runs the full benchmark, saves results/
-pytest tests/ -v                      # 35 tests
+python -m src.segment_diagnostics     # writes segment, decile and capacity diagnostics
+pytest tests/ -v                      # 42 tests
 
 streamlit run src/dashboard.py        # the client-facing deliverable
 # opens at http://localhost:8501
@@ -219,6 +221,7 @@ docker compose up --build
 6. [Experiment Tracking with MLflow](docs/06_mlflow_tracking.md)
 7. [The Client-Facing Dashboard](docs/07_dashboard.md)
 8. [Testing Strategy and CI](docs/08_testing_and_ci.md)
+9. [Customer Segment and Targeting Diagnostics](docs/09_segment_diagnostics.md)
 
 ## A Real Bug Found and Fixed While Building This
 
@@ -238,9 +241,7 @@ with a permanent regression test locking the fix in place.
 - **A live A/B test** comparing model-driven targeting against the status
   quo on a real, ongoing business — the strongest possible validation,
   beyond a historical holdout window.
-- **Customer segments, not just a single ranking** — e.g., "high value,
-  at-risk of churn" vs. "high value, currently engaged" likely warrant
-  different marketing treatments, not just a shared ranking.
+- **Decision-specific segment treatment** — the new frequency-band diagnostics show that return behaviour and prediction bias vary by prior repeat history. A live engagement should add recency, margin and product-cycle signals before assigning treatments to high-value, at-risk and developing customers.
 - **Cost-aware targeting** — this analysis assumes a fixed budget
   allocated by rank; a fuller model would incorporate the marginal cost of
   reaching each customer, not just their predicted value.
