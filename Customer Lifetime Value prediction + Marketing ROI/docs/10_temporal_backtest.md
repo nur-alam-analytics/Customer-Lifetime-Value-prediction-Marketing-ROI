@@ -62,6 +62,8 @@ For each model, the script reports:
 - Spearman rank correlation between predicted and observed spend.
 - Top-10%, top-20% and top-30% observed holdout revenue capture.
 - Customer bootstrap 95% intervals for each revenue-capture estimate.
+- Paired bootstrap differences at the top-20% threshold, using the same resampled customers for each model pair.
+- Holdout return rates and revenue shares by calibration-period repeat-frequency segment, with Wilson intervals.
 
 These are historical predictive metrics. Revenue capture is not incremental
 campaign lift, profit, or ROI. The customer bootstrap intervals quantify
@@ -83,6 +85,8 @@ Outputs:
 - \`results/temporal_backtest_metrics.csv\`
 - \`results/temporal_backtest_predictions.csv\`
 - \`results/temporal_backtest_summary.json\`
+
+The paired comparison is important when model capture estimates are close: overlapping individual confidence intervals are not a formal difference test. The paired bootstrap directly estimates the uncertainty in the difference at the same customer threshold.
 
 The final test window ends in June 1998 because that is the end of the
 available CDNOW transaction history. This is a stronger temporal check than
