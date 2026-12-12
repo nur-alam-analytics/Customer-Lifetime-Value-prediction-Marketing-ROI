@@ -5,7 +5,7 @@ tests, statistical-logic tests against known-answer synthetic data,
 regression tests for real bugs found during development.
 **Source files:** `tests/`, `.github/workflows/ci.yml`
 
-## 37 Tests, Four Different Jobs
+## 44 Tests, Five Different Jobs
 
 ### 1. Data validation (`test_data_loader.py`, 8 tests)
 
@@ -45,6 +45,13 @@ no NaNs, handles known edge cases like the Gamma-Gamma zero-monetary-value
 case) — and that the ROI arithmetic is correct (dollar value scales
 linearly with budget, a perfect model shows positive lift, etc.).
 
+### 5. Segment-diagnostic tests (`test_segment_diagnostics.py`, 7 tests)
+
+Check the new customer-frequency diagnostics against controlled examples:
+segment partitions, Wilson return-rate intervals, revenue-share reconciliation,
+monotonic targeting-capacity curves, decile coverage, audience overlap bounds
+and duplicate-customer rejection.
+
 ## Why Tests Matter Even More for a Client-Facing Deliverable
 
 If a bug like the bootstrap CI issue had shipped to a live client
@@ -62,14 +69,14 @@ that were correct. Tests are what catch that before a client ever sees it.
   run: pytest tests/ -v
 ```
 
-Every push trains the pipeline fresh and runs all 37 tests — the same
+Every push trains the pipeline fresh and runs all 44 tests — the same
 "don't skip tests that need a trained artifact" lesson learned in the
 credit risk benchmark project, applied here from the start.
 
 ## Try It Yourself
 
 ```bash
-pytest tests/ -v                        # all 37 tests
+pytest tests/ -v                        # all 44 tests
 pytest tests/test_rfm_features.py -v     # just the leakage-prevention tests
 pytest tests/test_benchmark.py -v        # includes the bootstrap regression test
 ```
