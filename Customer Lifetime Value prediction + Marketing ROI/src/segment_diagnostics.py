@@ -123,10 +123,11 @@ def capacity_curve(df: pd.DataFrame, prediction_column: str = "predicted_XGBoost
 def decile_diagnostics(df: pd.DataFrame, prediction_column: str = "predicted_XGBoost") -> pd.DataFrame:
     ranked = _ranked(df, prediction_column).reset_index(drop=True)
     total_revenue = float(ranked["actual_holdout_spend"].sum())
-    groups = np.array_split(np.arange(len(ranked)), 10)
     rows = []
-    for i, positions in enumerate(groups, start=1):
-        group = ranked.iloc[positions]
+    for i in range(10):
+        start = (i * len(ranked)) // 10
+        end = ((i + 1) * len(ranked)) // 10
+        group = ranked.iloc[start:end]
         actual = float(group["actual_holdout_spend"].sum())
         rows.append({
             "prediction_rank_decile": i,
