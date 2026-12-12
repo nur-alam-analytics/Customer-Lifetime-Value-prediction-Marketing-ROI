@@ -95,18 +95,18 @@ campaign outcomes. A controlled test would be needed to establish that.
 
 From the project root:
 
-\`\`\`bash
+```bash
 python -m src.segment_diagnostics
 pytest tests/test_segment_diagnostics.py -q
-\`\`\`
+```
 
 The script validates one row per customer and required non-negative values,
 then writes:
 
-- \`results/frequency_segment_diagnostics.csv\`
-- \`results/xgboost_capacity_curve.csv\`
-- \`results/xgboost_decile_diagnostics.csv\`
-- \`results/top20_audience_overlap.json\`
+- `results/frequency_segment_diagnostics.csv`
+- `results/xgboost_capacity_curve.csv`
+- `results/xgboost_decile_diagnostics.csv`
+- `results/top20_audience_overlap.json`
 
 The outputs are descriptive diagnostics from the existing saved test
 predictions. A stronger next validation step would be a second untouched
