@@ -373,6 +373,69 @@ def main():
             "the segment_diagnostics module from the project root."
         )
 
+    # Forward-chaining temporal backtest. This is a separate calendar-period
+    # evaluation and must not be blended into the original random-customer split.
+    temporal_metrics_path = RESULTS_DIR / "temporal_backtest_metrics.csv"
+    temporal_summary_path = RESULTS_DIR / "temporal_backtest_summary.json"
+    if temporal_metrics_path.exists() and temporal_summary_path.exists():
+        st.divider()
+        st.subheader("Forward-Chaining Temporal Backtest")
+        with open(temporal_summary_path) as f:
+            temporal_summary = json.load(f)
+        st.write(
+            f"Separate {temporal_summary['horizon_days']}-day evaluation: models are "
+            f"trained on earlier customer snapshots and evaluated on the later period "
+            f"from {temporal_summary['test_cutoff']} to {temporal_summary['test_end']}. "
+            "These results are not pooled with the original 39-week customer holdout."
+        )
+        temporal_metrics = pd.read_csv(temporal_metrics_path)
+        temporal_capture = "top20pct_revenue_capture"
+        temporal_low = "top20pct_ci95_low"
+        temporal_high = "top20pct_ci95_high"
+        if {temporal_capture, temporal_low, temporal_high}.issubset(temporal_metrics.columns):
+            temporal_metrics = temporal_metrics.sort_values(temporal_capture, ascending=False)
+            st.dataframe(
+                temporal_metrics[
+                    ["model", "customers", "mae", "rmse", "spearman_corr",
+                     temporal_capture, temporal_low, temporal_high]
+                ].rename(
+                    columns={
+                        "model": "Model",
+                        "customers": "Test customers",
+                        "mae": "MAE ($)",
+                        "rmse": "RMSE ($)",
+                        "spearman_corr": "Spearman correlation",
+                        temporal_capture: "Top-20% revenue capture",
+                        temporal_low: "95% CI lower",
+                        temporal_high: "95% CI upper",
+                    }
+                ).round(3),
+                use_container_width=True,
+                hide_index=True,
+            )
+            fig7 = px.bar(
+                temporal_metrics,
+                x="model",
+                y=temporal_capture,
+                title="Top-20% observed revenue capture in the later temporal test",
+                labels={
+                    "model": "Model",
+                    temporal_capture: "Share of test-period revenue captured",
+                },
+            )
+            fig7.add_hline(y=0.20, line_dash="dash", annotation_text="20% random reference")
+            st.plotly_chart(fig7, use_container_width=True)
+        st.caption(
+            "This later-period test is a stronger check on calendar-time transfer, "
+            "but it is still based on one short historical test window. It is not a "
+            "modern Shopify benchmark, causal lift estimate or campaign ROI result."
+        )
+    else:
+        st.info(
+            "The separate temporal backtest is available after running "
+            "python -m src.temporal_backtest from the project root."
+        )
+
     st.caption(
         "Dataset: CDNOW historical transactions (1997–1998). The holdout results describe "
         "this dataset and period; they do not establish performance on a current business."
