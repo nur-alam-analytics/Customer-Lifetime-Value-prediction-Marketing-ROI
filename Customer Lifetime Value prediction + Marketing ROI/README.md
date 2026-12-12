@@ -142,7 +142,10 @@ flowchart TD
     E --> F[targeting summary<br/>compare holdout revenue capture]
     E --> G[train.py<br/>orchestration + MLflow]
     G --> H[results/*.json, *.csv, best_model.pkl]
+    H --> K[segment_diagnostics.py<br/>frequency, decile, capacity, audience overlap]
+    K --> L[reproducible diagnostic CSV and JSON outputs]
     H --> I[dashboard.py<br/>Streamlit, client-facing]
+    L --> I
     H --> J[MLflow UI<br/>experiment history]
 ```
 
