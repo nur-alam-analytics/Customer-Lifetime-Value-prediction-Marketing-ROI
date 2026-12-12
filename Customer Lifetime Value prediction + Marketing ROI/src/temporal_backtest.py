@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from src.benchmark import bootstrap_gain_capture_ci, compute_gain_capture
+from src.benchmark import bootstrap_gain_capture_ci, compare_gain_capture
 from src.data_loader import load_raw_transactions
 from src.models import (
     ML_FEATURE_COLUMNS,
@@ -143,6 +143,84 @@ def _metrics(
     return row
 
 
+def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson score interval for a binomial return rate."""
+    if total <= 0:
+        return (float("nan"), float("nan"))
+    p = successes / total
+    denom = 1 + z * z / total
+    centre = (p + z * z / (2 * total)) / denom
+    margin = z * np.sqrt((p * (1 - p) + z * z / (4 * total)) / total) / denom
+    return float(centre - margin), float(centre + margin)
+
+
+def frequency_segment_diagnostics(
+    features: pd.DataFrame,
+    actuals: pd.Series,
+) -> pd.DataFrame:
+    """Describe later-period outcomes by repeat frequency known at cutoff."""
+    bands = [
+        ("0 repeat purchases", features["frequency"].eq(0)),
+        ("1 repeat purchase", features["frequency"].eq(1)),
+        ("2-4 repeat purchases", features["frequency"].between(2, 4)),
+        ("5+ repeat purchases", features["frequency"].ge(5)),
+    ]
+    total_revenue = float(actuals.sum())
+    rows = []
+    for label, mask in bands:
+        ids = features.index[mask]
+        group = actuals.reindex(ids)
+        n = len(group)
+        if n == 0:
+            continue
+        returned = int((group > 0).sum())
+        low, high = wilson_interval(returned, n)
+        revenue = float(group.sum())
+        rows.append({
+            "calibration_frequency_segment": label,
+            "customers": n,
+            "customer_share": n / len(features),
+            "returning_customers": returned,
+            "holdout_return_rate": returned / n,
+            "return_rate_ci95_low": low,
+            "return_rate_ci95_high": high,
+            "actual_holdout_revenue": revenue,
+            "holdout_revenue_share": revenue / total_revenue if total_revenue else 0.0,
+            "mean_holdout_spend": float(group.mean()),
+        })
+    return pd.DataFrame(rows)
+
+
+def paired_top20_comparisons(
+    predictions: dict[str, pd.Series],
+    actuals: pd.Series,
+) -> pd.DataFrame:
+    """Paired bootstrap comparisons against the strongest top-20% ranker."""
+    reference = "BG/NBD+GammaGamma"
+    rows = []
+    for other in predictions:
+        if other == reference:
+            continue
+        result = compare_gain_capture(
+            predictions[reference].reindex(actuals.index),
+            predictions[other].reindex(actuals.index),
+            actuals,
+            top_pct=0.20,
+            n_bootstrap=1000,
+            random_state=42,
+        )
+        rows.append({
+            "reference_model": reference,
+            "comparison_model": other,
+            "top_pct": 0.20,
+            "capture_difference_pp": result["diff"] * 100,
+            "ci95_low_pp": result["ci_low"] * 100,
+            "ci95_high_pp": result["ci_high"] * 100,
+            "ci_excludes_zero": result["ci_excludes_zero"],
+        })
+    return pd.DataFrame(rows)
+
+
 def run_temporal_backtest(
     data_path: str | Path = DEFAULT_DATA,
     output_dir: str | Path = RESULTS,
@@ -178,6 +256,9 @@ def run_temporal_backtest(
         _metrics(name, pred.reindex(y_test.index), y_test)
         for name, pred in predictions.items()
     ]).sort_values("top20pct_revenue_capture", ascending=False)
+    comparisons = paired_top20_comparisons(predictions, y_test)
+    frequency_segments = frequency_segment_diagnostics(x_test, y_test)
+
 
     prediction_frame = x_test.copy()
     prediction_frame["actual_holdout_spend"] = y_test
@@ -188,6 +269,8 @@ def run_temporal_backtest(
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     metrics.to_csv(output / "temporal_backtest_metrics.csv", index=False)
+    comparisons.to_csv(output / "temporal_backtest_comparisons.csv", index=False)
+    frequency_segments.to_csv(output / "temporal_frequency_segments.csv", index=False)
     prediction_frame.reset_index().to_csv(
         output / "temporal_backtest_predictions.csv", index=False
     )
@@ -206,6 +289,8 @@ def run_temporal_backtest(
         "test_revenue": float(y_test.sum()),
         "metrics_file": "temporal_backtest_metrics.csv",
         "predictions_file": "temporal_backtest_predictions.csv",
+        "comparisons_file": "temporal_backtest_comparisons.csv",
+        "frequency_segments_file": "temporal_frequency_segments.csv",
         "interpretation": (
             "This is a later-calendar-period test. Supervised models are trained "
             "on earlier customer snapshots and subsequent outcomes; BG/NBD is fit "
@@ -216,7 +301,12 @@ def run_temporal_backtest(
     (output / "temporal_backtest_summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )
-    return {"summary": summary, "metrics": metrics.to_dict(orient="records")}
+    return {
+        "summary": summary,
+        "metrics": metrics.to_dict(orient="records"),
+        "paired_top20_comparisons": comparisons.to_dict(orient="records"),
+        "frequency_segments": frequency_segments.to_dict(orient="records"),
+    }
 
 
 if __name__ == "__main__":
