@@ -106,7 +106,7 @@ def build_training_panel(
 
     panel = pd.concat(feature_frames, ignore_index=True)
     targets = pd.concat(target_frames, ignore_index=True)
-    x_train = panel[ML_FEATURE_COLUMNS].copy()
+    x_train = panel[ML_FEATURE_COLUMNS + ["customer_id"]].copy()
     if x_train.isna().any().any() or targets.isna().any():
         raise ValueError("Training panel contains missing features or targets.")
     if (targets < 0).any():
@@ -197,7 +197,7 @@ def run_temporal_backtest(
         "horizon_days": HORIZON_DAYS,
         "training_snapshots": training_snapshots,
         "training_rows": int(len(x_train)),
-        "training_unique_customers": int(pd.concat(feature_frames, ignore_index=True)["customer_id"].nunique()),
+        "training_unique_customers": int(x_train["customer_id"].nunique()),
         "test_cutoff": test_cutoff.date().isoformat(),
         "test_end": test_end.date().isoformat(),
         "test_customers": int(len(x_test)),
