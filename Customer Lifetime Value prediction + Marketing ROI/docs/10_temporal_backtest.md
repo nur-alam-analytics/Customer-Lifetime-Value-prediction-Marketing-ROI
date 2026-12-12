@@ -42,7 +42,17 @@ No final-test-period transaction or label is used to fit the supervised models.
 
 The supervised models see repeated observations for some customers across
 training snapshots. Customer IDs are not used as model features. The final
-test contains one row per customer known by the test cutoff.
+test contains one row per customer known by the test cutoff. This is an
+**out-of-time evaluation of the existing customer base**, not an unseen-customer
+experiment: customers may appear in both earlier training snapshots and the
+later test population, with only information available at each historical
+cutoff used in the corresponding features.
+
+The stacked training panel gives each customer-snapshot row equal weight.
+Customers represented in more historical snapshots therefore contribute more
+training rows. This is a reasonable first customer-period design, but a
+sensitivity analysis using snapshot-balanced or customer-balanced weights
+would be a useful follow-up.
 
 ## Metrics
 
