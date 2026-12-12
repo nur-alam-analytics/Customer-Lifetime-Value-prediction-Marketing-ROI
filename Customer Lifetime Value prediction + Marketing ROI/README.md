@@ -10,7 +10,7 @@ customer relationship, and its targeting metrics are not causal marketing ROI.
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-42%20tests-brightgreen)
+![Tests](https://img.shields.io/badge/tests-44%20tests-brightgreen)
 ![Dashboard](https://img.shields.io/badge/dashboard-Streamlit-red)
 
 ## The Business Problem
@@ -160,7 +160,7 @@ customer-ltv-benchmark/
 │   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
 │   └── dashboard.py                # client-facing Streamlit app with segment and decile views
-├── tests/                          # 42 tests: data validation, temporal
+├── tests/                          # 44 tests: data validation, temporal
 │                                    # leakage prevention, statistical
 │                                    # logic (incl. a real bug's regression
 │                                    # test), model behavior
@@ -181,7 +181,7 @@ pip install -r requirements.txt
 
 python -m src.train                  # runs the full benchmark, saves results/
 python -m src.segment_diagnostics     # writes segment, decile and capacity diagnostics
-pytest tests/ -v                      # 42 tests
+pytest tests/ -v                      # 44 tests
 
 streamlit run src/dashboard.py        # the client-facing deliverable
 # opens at http://localhost:8501
