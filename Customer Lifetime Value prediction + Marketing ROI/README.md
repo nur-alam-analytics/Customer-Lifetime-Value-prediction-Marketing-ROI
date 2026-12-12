@@ -10,7 +10,7 @@ customer relationship, and its targeting metrics are not causal marketing ROI.
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-44%20tests-brightgreen)
+![Tests](https://img.shields.io/badge/tests-50%20tests-brightgreen)
 ![Dashboard](https://img.shields.io/badge/dashboard-Streamlit-red)
 
 ## The Business Problem
@@ -160,10 +160,11 @@ customer-ltv-benchmark/
 │   ├── models.py                   # 3 modeling philosophies
 │   ├── benchmark.py                # business metrics + bootstrap CIs
 │   ├── segment_diagnostics.py      # repeat-frequency, decile and capacity diagnostics
+│   ├── temporal_backtest.py        # forward-chaining 91-day temporal validation
 │   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
 │   └── dashboard.py                # client-facing Streamlit app with segment and decile views
-├── tests/                          # 44 tests: data validation, temporal
+├── tests/                          # 50 tests: data validation, temporal
 │                                    # leakage prevention, statistical
 │                                    # logic (incl. a real bug's regression
 │                                    # test), model behavior
@@ -184,7 +185,8 @@ pip install -r requirements.txt
 
 python -m src.train                  # runs the full benchmark, saves results/
 python -m src.segment_diagnostics     # writes segment, decile and capacity diagnostics
-pytest tests/ -v                      # 44 tests
+python -m src.temporal_backtest        # evaluates on a later, untouched 91-day period
+pytest tests/ -v                      # 50 tests
 
 streamlit run src/dashboard.py        # the client-facing deliverable
 # opens at http://localhost:8501
@@ -225,6 +227,7 @@ docker compose up --build
 7. [The Client-Facing Dashboard](docs/07_dashboard.md)
 8. [Testing Strategy and CI](docs/08_testing_and_ci.md)
 9. [Customer Segment and Targeting Diagnostics](docs/09_segment_diagnostics.md)
+10. [Forward-Chaining Temporal Backtest](docs/10_temporal_backtest.md)
 
 ## A Real Bug Found and Fixed While Building This
 
