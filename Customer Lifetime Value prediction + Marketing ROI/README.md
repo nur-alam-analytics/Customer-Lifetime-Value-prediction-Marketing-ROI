@@ -10,7 +10,7 @@ customer relationship, and its targeting metrics are not causal marketing ROI.
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-50%20tests-brightgreen)
+![Tests](https://img.shields.io/badge/tests-52%20tests-brightgreen)
 ![Dashboard](https://img.shields.io/badge/dashboard-Streamlit-red)
 
 ## The Business Problem
@@ -145,7 +145,7 @@ flowchart TD
     H --> K[segment_diagnostics.py<br/>frequency, decile, capacity, audience overlap]
     K --> L[reproducible segment diagnostic outputs]
     G --> M[temporal_backtest.py<br/>four earlier snapshots, later 91-day test]
-    M --> N[temporal metrics, predictions and summary]
+    M --> N[temporal metrics, predictions, paired comparisons and segment outputs]
     H --> I[dashboard.py<br/>Streamlit, client-facing]
     L --> I
     N --> I
@@ -166,8 +166,8 @@ customer-ltv-benchmark/
 │   ├── temporal_backtest.py        # forward-chaining 91-day temporal validation
 │   ├── roi_calculator.py           # observed targeting advantage (not ROI)
 │   ├── train.py                    # orchestration + MLflow
-│   └── dashboard.py                # client-facing Streamlit app with segment, decile and temporal views
-├── tests/                          # 50 tests: data validation, temporal
+│   └── dashboard.py                # client-facing Streamlit app with segment, decile and temporal, paired-comparison and segment views
+├── tests/                          # 52 tests: data validation, temporal
 │                                    # leakage prevention, statistical
 │                                    # logic (incl. a real bug's regression
 │                                    # test), model behavior
@@ -189,7 +189,7 @@ pip install -r requirements.txt
 python -m src.train                  # runs the full benchmark, saves results/
 python -m src.segment_diagnostics     # writes segment, decile and capacity diagnostics
 python -m src.temporal_backtest        # evaluates on a later, untouched 91-day period
-pytest tests/ -v                      # 50 tests
+pytest tests/ -v                      # 52 tests
 
 streamlit run src/dashboard.py        # the client-facing deliverable
 # opens at http://localhost:8501
