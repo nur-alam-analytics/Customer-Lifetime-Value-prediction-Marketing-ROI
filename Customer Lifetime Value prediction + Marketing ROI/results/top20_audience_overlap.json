@@ -1,0 +1,9 @@
+{
+  "evaluation_customers": 7071,
+  "customers_per_top20_audience": 1414,
+  "shared_customers": 1184,
+  "share_of_each_audience_shared": 0.8373408769448374,
+  "customers_selected_by_only_one_method": 230,
+  "jaccard_similarity": 0.7201946472019465,
+  "interpretation": "Audience overlap is descriptive. Different selections do not establish that one audience creates more incremental revenue."
+}
