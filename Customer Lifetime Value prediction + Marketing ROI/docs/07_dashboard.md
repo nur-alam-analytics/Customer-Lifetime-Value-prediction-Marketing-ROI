@@ -92,3 +92,16 @@ sample. They do not estimate incremental campaign impact or identify a
 profit-maximising audience size. If the diagnostic files are absent, run the
 segment-diagnostics module from the project root; the dashboard will show a
 reminder rather than fail.
+
+
+## Forward-Chaining Temporal Results
+
+When \`temporal_backtest_metrics.csv\` and
+\`temporal_backtest_summary.json\` are present, the dashboard adds a separate
+**Forward-Chaining Temporal Backtest** section. It reports the later-period
+model metrics and top-20% capture intervals, alongside the test dates and
+91-day horizon.
+
+This section is intentionally separate from the original 39-week holdout
+leaderboard. The two evaluations answer different questions and must not be
+combined into a single ranking or treated as equivalent benchmarks.
