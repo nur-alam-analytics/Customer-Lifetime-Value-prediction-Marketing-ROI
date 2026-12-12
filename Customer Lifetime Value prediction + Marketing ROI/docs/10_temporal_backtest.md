@@ -75,18 +75,18 @@ generalisation to a modern merchant.
 
 From the project root:
 
-\`\`\`bash
+```bash
 python -m src.temporal_backtest
 pytest tests/test_temporal_backtest.py -q
-\`\`\`
+```
 
 Outputs:
 
-- \`results/temporal_backtest_metrics.csv\`
-- \`results/temporal_backtest_predictions.csv\`
-- \`results/temporal_backtest_summary.json\`
-- \`results/temporal_backtest_comparisons.csv\`
-- \`results/temporal_frequency_segments.csv\`
+- `results/temporal_backtest_metrics.csv`
+- `results/temporal_backtest_predictions.csv`
+- `results/temporal_backtest_summary.json`
+- `results/temporal_backtest_comparisons.csv`
+- `results/temporal_frequency_segments.csv`
 
 The paired comparison is important when model capture estimates are close: overlapping individual confidence intervals are not a formal difference test. The paired bootstrap directly estimates the uncertainty in the difference at the same customer threshold.
 
