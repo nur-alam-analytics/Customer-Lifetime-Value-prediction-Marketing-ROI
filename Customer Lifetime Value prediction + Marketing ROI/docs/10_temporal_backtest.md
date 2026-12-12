@@ -74,6 +74,22 @@ confidence intervals overlap, so they are not enough to claim that the
 small BG/NBD lead over XGBoost is statistically clear; use the paired
 bootstrap comparison output for that question.
 
+Paired top-20% bootstrap differences (BG/NBD + Gamma-Gamma minus the
+comparison model) are:
+
+| Comparison | Difference | 95% paired interval | Interval excludes zero? |
+| --- | ---: | ---: | --- |
+| XGBoost | +0.10 pp | −0.98 to +1.32 pp | No |
+| Naive heuristic | +0.83 pp | −0.06 to +1.85 pp | No |
+| Random Forest | +2.00 pp | +1.09 to +2.99 pp | Yes |
+| Linear Regression | +4.05 pp | +2.77 to +5.32 pp | Yes |
+
+The paired intervals do not show a clear top-20% capture advantage for
+BG/NBD over XGBoost or the simple heuristic in this one test period.
+They do show a positive difference against Random Forest and Linear
+Regression. These comparisons are not adjusted for trying multiple models
+and should not be treated as proof of production superiority.
+
 ### Return behaviour by prior repeat frequency
 
 | Calibration frequency | Customers | Share of test base | Holdout return rate (95% Wilson CI) | Share of holdout revenue |
