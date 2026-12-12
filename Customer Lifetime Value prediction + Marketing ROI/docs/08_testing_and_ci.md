@@ -5,7 +5,7 @@ tests, statistical-logic tests against known-answer synthetic data,
 regression tests for real bugs found during development.
 **Source files:** `tests/`, `.github/workflows/ci.yml`
 
-## 50 Tests, Six Different Jobs
+## 52 Tests, Six Different Jobs
 
 ### 1. Data validation (`test_data_loader.py`, 8 tests)
 
@@ -52,7 +52,7 @@ segment partitions, Wilson return-rate intervals, revenue-share reconciliation,
 monotonic targeting-capacity curves, decile coverage, audience overlap bounds
 and duplicate-customer rejection.
 
-### 6. Forward-chaining temporal tests (`test_temporal_backtest.py`, 6 tests)
+### 6. Forward-chaining temporal tests (`test_temporal_backtest.py`, 8 tests)
 
 Verify that each feature snapshot uses information available by its cutoff,
 that target spend covers only the following fixed horizon, that training
@@ -77,14 +77,14 @@ that were correct. Tests are what catch that before a client ever sees it.
   run: pytest tests/ -v
 ```
 
-Every push runs all 50 tests — the same
+Every push runs all 52 tests — the same
 "don't skip tests that need a trained artifact" lesson learned in the
 credit risk benchmark project, applied here from the start.
 
 ## Try It Yourself
 
 ```bash
-pytest tests/ -v                        # all 50 tests
+pytest tests/ -v                        # all 52 tests
 pytest tests/test_rfm_features.py -v     # just the leakage-prevention tests
 pytest tests/test_benchmark.py -v        # includes the bootstrap regression test
 ```
