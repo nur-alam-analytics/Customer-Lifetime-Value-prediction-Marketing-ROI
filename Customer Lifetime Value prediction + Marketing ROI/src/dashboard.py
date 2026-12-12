@@ -425,6 +425,61 @@ def main():
             )
             fig7.add_hline(y=0.20, line_dash="dash", annotation_text="20% random reference")
             st.plotly_chart(fig7, use_container_width=True)
+
+        comparisons_path = RESULTS_DIR / "temporal_backtest_comparisons.csv"
+        frequency_path = RESULTS_DIR / "temporal_frequency_segments.csv"
+        if comparisons_path.exists():
+            st.subheader("Paired Top-20% Model Comparisons")
+            paired = pd.read_csv(comparisons_path)
+            st.caption(
+                "Positive differences favour BG/NBD + Gamma-Gamma. The paired "
+                "bootstrap uses the same resampled test customers for both models."
+            )
+            st.dataframe(
+                paired.rename(
+                    columns={
+                        "reference_model": "Reference model",
+                        "comparison_model": "Compared model",
+                        "capture_difference_pp": "Capture difference (pp)",
+                        "ci95_low_pp": "95% CI lower (pp)",
+                        "ci95_high_pp": "95% CI upper (pp)",
+                        "ci_excludes_zero": "Interval excludes zero",
+                    }
+                ).round(3),
+                use_container_width=True,
+                hide_index=True,
+            )
+        if frequency_path.exists():
+            st.subheader("Later-Period Return Behaviour by Prior Frequency")
+            temporal_frequency = pd.read_csv(frequency_path)
+            temporal_frequency["return_rate_pct"] = temporal_frequency["holdout_return_rate"] * 100
+            temporal_frequency["ci_low_pct"] = temporal_frequency["return_rate_ci95_low"] * 100
+            temporal_frequency["ci_high_pct"] = temporal_frequency["return_rate_ci95_high"] * 100
+            st.dataframe(
+                temporal_frequency[
+                    [
+                        "calibration_frequency_segment",
+                        "customers",
+                        "customer_share",
+                        "return_rate_pct",
+                        "ci_low_pct",
+                        "ci_high_pct",
+                        "holdout_revenue_share",
+                    ]
+                ].rename(
+                    columns={
+                        "calibration_frequency_segment": "Prior repeat purchases",
+                        "customers": "Customers",
+                        "customer_share": "Share of test base",
+                        "return_rate_pct": "Holdout return rate (%)",
+                        "ci_low_pct": "95% CI lower (%)",
+                        "ci_high_pct": "95% CI upper (%)",
+                        "holdout_revenue_share": "Share of holdout revenue",
+                    }
+                ).round(3),
+                use_container_width=True,
+                hide_index=True,
+            )
         st.caption(
             "This later-period test is a stronger check on calendar-time transfer, "
             "but it is still based on one short historical test window. It is not a "
